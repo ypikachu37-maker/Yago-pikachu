@@ -3,18 +3,24 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getAvailableTimes } from "@/lib/booking/availability";
+
+export async function getAvailableSlots(input:{serviceId:string;barberId:string;date:string}){
+ return getAvailableTimes(input.serviceId,input.barberId,input.date);
+}
 export async function createAppointment(form:FormData){
  const {user}=await requireUser();
  const serviceId=String(form.get("service_id")??""),barberId=String(form.get("barber_id")??"");
  const date=String(form.get("date")??""),time=String(form.get("time")??"");
  const name=String(form.get("customer_name")??"").trim(),phone=String(form.get("customer_phone")??"").trim();
  if(!serviceId||!barberId||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||name.length<2||phone.length<8) throw new Error("Confira os dados do agendamento.");
+ const available=await getAvailableTimes(serviceId,barberId,date);
  const start=new Date(date+"T"+time+":00-03:00");
- if(!Number.isFinite(start.getTime())||start<=new Date()) throw new Error("Escolha uma data futura.");
+ if(!available.includes(time)) throw new Error("Esse horário não está mais disponível. Escolha outro.");
  const db=createAdminClient();
  const [{data:service},{data:barber},{data:profile},{data:activeAppointment},{data:activeQueue}] = await Promise.all([
   db.from("services").select("id,name,duration_minutes,price_cents").eq("id",serviceId).eq("active",true).maybeSingle(),
-  db.from("barbers").select("id,display_name,active").eq("id",barberId).eq("active",true).maybeSingle(),
+  db.from("barbers").select("id").eq("id",barberId).eq("active",true).maybeSingle(),
   db.from("profiles").select("id").eq("id",user.id).maybeSingle(),
   db.from("appointments").select("id").eq("customer_id",user.id).in("status",["pending","confirmed","checked_in"]).limit(1).maybeSingle(),
   db.from("queue_entries").select("id").eq("customer_id",user.id).in("status",["waiting","called","in_service"]).limit(1).maybeSingle()

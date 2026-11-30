@@ -26,6 +26,6 @@ export async function requireRole(allowedRoles: AppRole[]) {
 export async function requireOwnerAal2() {
   const { supabase, user } = await requireRole(["owner"]);
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (assurance.currentLevel !== "aal2") redirect("/admin/seguranca");
+  if (!assurance || assurance.currentLevel !== "aal2") redirect("/admin/seguranca");
   return { supabase, user };
 }

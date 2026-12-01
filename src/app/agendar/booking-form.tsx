@@ -1,17 +1,28 @@
-²×hº×.¶Ø^•«-ãM4¡şvÛFòµë]J˜[YJNÜÙ][YJˆŠNÜÙ]ÛİÊ×JNÂˆYŠ]˜[Y_\Ù\šXÙ_X˜\˜™\Š\™]\›ÂˆÙ]ØY[™ÊYJNÂˆ^ÜÙ]ÛİÊ]ØZ]Ù]]˜Z[X›TÛİÊÜÙ\šXÙRYœÙ\šXÙK˜\˜™\’Y˜˜\˜™\‹]N˜[Y_JJ_Bˆš[˜[^ÜÙ]ØY[™Ê˜[ÙJ_BˆBˆ™]\›ˆ›Ü›HXİ[Û^ØÜ™X]P\Ú[Y[HÛ\ÜÓ˜[YOHœ[™[İXÚÈ‚ˆ]ˆÛ\ÜÓ˜[YOH™^YXœ›İÈ‘]\HÜİ\HHÙ]‚ˆ]ˆÛ\ÜÓ˜[YOH™ÜšYˆİ[O^ŞÙÜšY[\]PÛÛ[[œÎˆœ™\X]
-Z[›X^
-YœŠJH‹Ø\_OÖÌK‹ËK›X\
-O]ˆÙ^O^ÛŸHİ[O^ŞÚZYÚ›Ü™\”˜Y]\Î˜XÚÙÜ›İ[™›\İ\ÈˆØÎXMXÈˆˆÌÍÍÍŸ_KÏŠ_OÙ]‚ˆÜİ\OOLI‰ÙXİ[ÛˆÛ\ÜÓ˜[YOHœİXÚÈ‘\ØÛÛHÈÙ\špéÛÏÚÜÙ\šXÙ\Ë›X\
-ÏOX™[Ù^O^ÜËšYHÛ\ÜÓ˜[YOHœ[™[[œ]\OHœ˜Y[Èˆ˜[YOHœÙ\šXÙWØÚÚXÙHˆÚXÚÙY^ÜÙ\šXÙOOO\ËšYHÛÚ[™ÙO^Ê
-OOÜÙ]Ù\šXÙJËšY
-NÜÙ]]JˆŠNÜÙ][YJˆŠNÜÙ]ÛİÊ×J__KÏİ›Û™ÏÜË›˜[Y_OÜİ›Û™ÏÜ[ÜË™\˜][Û—ÛZ[]\ßHZ[ˆ0­ÈÊËœšXÙWØÙ[ËÌL
-KÓØØ[Tİš[™ÊœP”ˆ‹Üİ[Nˆ˜İ\œ™[˜ŞH‹İ\œ™[˜ŞNˆ”“ŸJ_OÜÜ[ÛX™[Š_OÜÙXİ[ÛŸBˆÜİ\OOL‰‰ÙXİ[ÛˆÛ\ÜÓ˜[YOHœİXÚÈ‘\ØÛÛHÈ˜\˜™Z\›ÏÚØ˜\˜™\œË›X\
-OX™[Ù^O^Ø‹šYHÛ\ÜÓ˜[YOHœ[™[[œ]\OHœ˜Y[Èˆ˜[YOH˜˜\˜™\—ØÚÚXÙHˆÚXÚÙY^Ø˜\˜™\OOX‹šYHÛÚ[™ÙO^Ê
-OOÜÙ]˜\˜™\Š‹šY
-NÜÙ]]JˆŠNÜÙ][YJˆŠNÜÙ]ÛİÊ×J__KÏØ‹˜]˜]\—İ\›	‰[XYÙHÜ˜Ï^Ø‹˜]˜]\—İ\›H[HˆˆÚY^ÍHZYÚ^ÍH[›Ü[Z^™YÏŸOİ›Û™ÏØ‹™\Ü^WÛ˜[Y_OÜİ›Û™ÏÛX™[Š_OÜÙXİ[ÛŸBˆÜİ\OOLÉ‰ÙXİ[ÛˆÛ\ÜÓ˜[YOHœİXÚÈ‘]HHÜ°è\š[ÏÚX™[‘]O[œ]\OH™]Hˆ˜[YO^Ù]_HZ[^Û™]È]J
-KÓØØ[Q]Tİš[™Ê™[‹PĞHŠ_HÛÚ[™ÙO^ÙOO˜Ú[™ÙQ]JK\™Ù]˜[YJ_H™\]Z\™YÏÛX™[ÛØY[™ÏÏÛ\ÜÓ˜[YOH›]]YÛÛœİ[[™ÈÜ°è\š[ÜÈ]œ™\Ë‹‹Ü™]I‰œÛİË›[™İOOLÏÛ\ÜÓ˜[YOH››İXÙH“°èÛÈ0èHÜ°è\š[ÜÈ]œ™\È™\İH]Kˆ\ØÛÛHİ]›ÈXKÜ]ˆÛ\ÜÓ˜[YOH™ÜšYÜÛİË›X\
-ÛİO]ÛˆÙ^O^ÜÛİH\OH˜]ÛˆˆÛ\ÜÓ˜[YO^İ[YOOO\ÛİÈ˜ˆˆ˜ˆÙXÛÛ™\HŸHÛÛXÚÏ^Ê
-OOœÙ][YJÛİ
-_OÜÛİOØ]ÛŠ_OÙ]ŸOÜÙXİ[ÛŸBˆÜİ\OOM	‰ÙXİ[ÛˆÛ\ÜÓ˜[YOHœİXÚÈ”Ù]\ÈYÜÏÚX™[“›ÛYHÛÛ\]Ï[œ]˜[YO^Û˜[Y_HÛÚ[™ÙO^ÙOOœÙ]˜[YJK\™Ù]˜[YJ_H˜[YOH˜İ\İÛY\—Û˜[YHˆ™\]Z\™YZ[“[™İ^ÌŸHX^[™İ^ÌLŒKÏÛX™[X™[•[Y›Û™O[œ]˜[YO^ÜÛ™_HÛÚ[™ÙO^ÙOOœÙ]Û™JK\™Ù]˜[YJ_H˜[YOH˜İ\İÛY\—ÜÛ™Hˆ™\]Z\™YZ[“[™İ^ÎHX^[™İ^ÌÌKÏÛX™[]ˆÛ\ÜÓ˜[YOH››İXÙHÜÙ[XİYÙ\šXÙOË›˜[Y_H0­ÈÜÙ[XİY˜\˜™\Ë™\Ü^WÛ˜[Y_H0­ÈÙ]_H0èÈİ[Y_OÙ]ÜÙXİ[ÛŸBˆ[œ]\OHšY[ˆˆ˜[YOHœÙ\šXÙWÚYˆ˜[YO^ÜÙ\šXÙ_KÏ[œ]\OHšY[ˆˆ˜[YOH˜˜\˜™\—ÚYˆ˜[YO^Ø˜\˜™\ŸKÏ[œ]\OHšY[ˆˆ˜[YOH™]Hˆ˜[YO^Ù]_KÏ[œ]\OHšY[ˆˆ˜[YOH[YHˆ˜[YO^İ[Y_KÏ‚ˆ]ˆÛ\ÜÓ˜[YOHœ›İÈˆİ[O^ŞÙ\Ü^Nˆ™›^‹Ø\ŒLŸ_OÜİ\ŒI‰]Ûˆ\OH˜]ÛˆˆÛ\ÜÓ˜[YOH˜ˆÙXÛÛ™\HˆÛÛXÚÏ^Ø˜XÚßO•“ÓTØ]ÛŸ^Üİ\Ï]Ûˆ\OH˜]ÛˆˆÛ\ÜÓ˜[YOH˜ˆˆ\ØX›Y^Êİ\OOLI‰ˆ\Ù\šXÙJ_
-İ\OOL‰‰ˆX˜\˜™\Š_
-İ\OOLÉ‰ŠY]_][Y_ØY[™ÊJ_HÛÛXÚÏ^Û™^OÓÓ•S•PTØ]Û]Ûˆ\OHœİX›Z]ˆÛ\ÜÓ˜[YOH˜ˆÓÓ‘’T“PTˆQÑS‘SQS•ÏØ]ÛŸOÙ]‚ˆÙ›Ü›OÂŸB
+"use client";
+import { useState } from "react";
+import Image from "next/image";
+import { getAvailableSlots, createAppointment } from "./actions";
+type Service={id:string;name:string;duration_minutes:number;price_cents:number};
+type Barber={id:string;display_name:string;avatar_url:string|null};
+export default function BookingForm({services,barbers}:{services:Service[];barbers:Barber[]}){
+ const [step,setStep]=useState(1),[service,setService]=useState(""),[barber,setBarber]=useState(""),[date,setDate]=useState(""),[time,setTime]=useState(""),[name,setName]=useState(""),[phone,setPhone]=useState(""),[slots,setSlots]=useState<string[]>([]),[loading,setLoading]=useState(false);
+ const selectedService=services.find(s=>s.id===service),selectedBarber=barbers.find(b=>b.id===barber);
+ const next=()=>setStep(v=>Math.min(4,v+1)),back=()=>setStep(v=>Math.max(1,v-1));
+ async function changeDate(value:string){
+  setDate(value);setTime("");setSlots([]);
+  if(!value||!service||!barber)return;
+  setLoading(true);
+  try{setSlots(await getAvailableSlots({serviceId:service,barberId:barber,date:value}))}
+  finally{setLoading(false)}
+ }
+ return <form action={createAppointment} className="panel stack">
+  <div className="eyebrow">Etapa {step} de 4</div>
+  <div className="grid" style={{gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:8}}>{[1,2,3,4].map(n=><div key={n} style={{height:4,borderRadius:8,background:n<=step?"#c9a45c":"#343434"}}/>)}</div>
+  {step===1&&<section className="stack"><h2>Escolha o serviÃ§o</h2>{services.map(s=><label key={s.id} className="panel"><input type="radio" name="service_choice" checked={service===s.id} onChange={()=>{setService(s.id);setDate("");setTime("");setSlots([])}}/><strong>{s.name}</strong><span>{s.duration_minutes} min Â· {(s.price_cents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</span></label>)}</section>}
+  {step===2&&<section className="stack"><h2>Escolha o barbeiro</h2>{barbers.map(b=><label key={b.id} className="panel"><input type="radio" name="barber_choice" checked={barber===b.id} onChange={()=>{setBarber(b.id);setDate("");setTime("");setSlots([])}}/>{b.avatar_url&&<Image src={b.avatar_url} alt="" width={48} height={48} unoptimized/>}<strong>{b.display_name}</strong></label>)}</section>}
+  {step===3&&<section className="stack"><h2>Data e horÃ¡rio</h2><label>Data<input type="date" value={date} min={new Date().toLocaleDateString("en-CA")} onChange={e=>changeDate(e.target.value)} required/></label>{loading?<p className="muted">Consultando horÃ¡rios livres...</p>:date&&slots.length===0?<p className="notice">NÃ£o hÃ¡ horÃ¡rios livres nesta data. Escolha outro dia.</p>:<div className="grid">{slots.map(slot=><button key={slot} type="button" className={time===slot?"btn":"btn secondary"} onClick={()=>setTime(slot)}>{slot}</button>)}</div>}</section>}
+  {step===4&&<section className="stack"><h2>Seus dados</h2><label>Nome completo<input value={name} onChange={e=>setName(e.target.value)} name="customer_name" required minLength={2} maxLength={120}/></label><label>Telefone<input value={phone} onChange={e=>setPhone(e.target.value)} name="customer_phone" required minLength={8} maxLength={30}/></label><div className="notice">{selectedService?.name} Â· {selectedBarber?.display_name} Â· {date} Ã s {time}</div></section>}
+  <input type="hidden" name="service_id" value={service}/><input type="hidden" name="barber_id" value={barber}/><input type="hidden" name="date" value={date}/><input type="hidden" name="time" value={time}/>
+  <div className="row" style={{display:"flex",gap:12}}>{step>1&&<button type="button" className="btn secondary" onClick={back}>VOLTAR</button>}{step<4?<button type="button" className="btn" disabled={(step===1&&!service)||(step===2&&!barber)||(step===3&&(!date||!time||loading))} onClick={next}>CONTINUAR</button>:<button type="submit" className="btn">CONFIRMAR AGENDAMENTO</button>}</div>
+ </form>;
+}

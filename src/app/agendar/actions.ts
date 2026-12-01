@@ -1,51 +1,45 @@
-²×hº×.¶Ø^•«-ãM4¡ş8Ó†òµëXš[]HÂš[\ÜÈÜ™X]P\œš]˜[ÛÙHHœ›ÛHÛX‹Ø\œš]˜[XÛÙHÂ‚™^Ü\Ş[˜È[˜İ[ÛˆÙ]]˜Z[X›TÛİÊ[œ]ÜÙ\šXÙRYœİš[™ÎØ˜\˜™\’Yœİš[™ÎÙ]Nœİš[™ßJ^Âˆ™]\›ˆÙ]]˜Z[X›U[Y\Ê[œ]œÙ\šXÙRY[œ]˜˜\˜™\’Y[œ]™]JNÂŸB™^Ü\Ş[˜È[˜İ[ÛˆÜ™X]P\Ú[Y[
-›Ü›N‘›Ü›Q]J^ÂˆÛÛœİİ\Ù\ŸOX]ØZ]™\]Z\™U\Ù\Š
-NÂˆÛÛœİÙ\šXÙRYTİš[™Ê›Ü›K™Ù]
-œÙ\šXÙWÚYŠOÏÈˆŠK˜\˜™\’YTİš[™Ê›Ü›K™Ù]
-˜˜\˜™\—ÚYŠOÏÈˆŠNÂˆÛÛœİ]OTİš[™Ê›Ü›K™Ù]
-™]HŠOÏÈˆŠK[YOTİš[™Ê›Ü›K™Ù]
-[YHŠOÏÈˆŠNÂˆÛÛœİ˜[YOTİš[™Ê›Ü›K™Ù]
-˜İ\İÛY\—Û˜[YHŠOÏÈˆŠKš[J
-KÛ™OTİš[™Ê›Ü›K™Ù]
-˜İ\İÛY\—ÜÛ™HŠOÏÈˆŠKš[J
-NÂˆYŠ\Ù\šXÙRYX˜\˜™\’YK×—ÍKWÌŸKWÌŸIË\İ
-]J_K×—ÌŸN—ÌŸIË\İ
-[YJ_˜[YK›[™İŸÛ™K›[™İ
-H›İÈ™]È\œ›ÜŠÛÛ™š\˜HÜÈYÜÈÈYÙ[™[Y[ËˆŠNÂˆÛÛœİ]˜Z[X›OX]ØZ]Ù]]˜Z[X›U[Y\ÊÙ\šXÙRY˜\˜™\’Y]JNÂˆÛÛœİİ\[™]È]J]JÈ•Šİ[YJÈŒLÎŒŠNÂˆYŠX]˜Z[X›Kš[˜ÛY\Ê[YJJH›İÈ™]È\œ›ÜŠ‘\ÜÙHÜ°è\š[È°èÛÈ\İ0èHXZ\È\ÜÛ°ë]™[ˆ\ØÛÛHİ]›ËˆŠNÂˆÛÛœİXÜ™X]PYZ[ÛY[
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { requireUser } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAvailableTimes } from "@/lib/booking/availability";
+import { createArrivalCode } from "@/lib/arrival-code";
 
-NÂˆÛÛœİŞÙ]NœÙ\šXÙ_KÙ]N˜˜\˜™\ŸKÙ]Nœ›Ùš[_KÙ]N˜Xİ]™P\Ú[Y[KÙ]N˜Xİ]™T]Y]Y_WHH]ØZ]›ÛZ\ÙK˜[
-Âˆ‹™œ›ÛJœÙ\šXÙ\ÈŠKœÙ[Xİ
-šY˜[YK\˜][Û—ÛZ[]\ËšXÙWØÙ[ÈŠK™\JšY‹Ù\šXÙRY
-K™\J˜Xİ]™H‹YJK›X^X™TÚ[™ÛJ
-Kˆ‹™œ›ÛJ˜˜\˜™\œÈŠKœÙ[Xİ
-šYŠK™\JšY‹˜\˜™\’Y
-K™\J˜Xİ]™H‹YJK›X^X™TÚ[™ÛJ
-Kˆ‹™œ›ÛJœ›Ùš[\ÈŠKœÙ[Xİ
-šYŠK™\JšY‹\Ù\‹šY
-K›X^X™TÚ[™ÛJ
-Kˆ‹™œ›ÛJ˜\Ú[Y[ÈŠKœÙ[Xİ
-šYŠK™\J˜İ\İÛY\—ÚY‹\Ù\‹šY
-Kš[Šœİ]\È‹Èœ[™[™È‹˜ÛÛ™š\›YY‹˜ÚXÚÙYÚ[ˆ—JK›[Z]
-JK›X^X™TÚ[™ÛJ
-Kˆ‹™œ›ÛJœ]Y]YWÙ[šY\ÈŠKœÙ[Xİ
-šYŠK™\J˜İ\İÛY\—ÚY‹\Ù\‹šY
-Kš[Šœİ]\È‹ÈØZ][™È‹˜Ø[Y‹š[—ÜÙ\šXÙH—JK›[Z]
-JK›X^X™TÚ[™ÛJ
-BˆJNÂˆYŠ\Ù\šXÙ_X˜\˜™\ŠH™Y\™Xİ
-‹ØYÙ[™\ˆŠNÂˆYŠXİ]™P\Ú[Y[Xİ]™T]Y]YJH™Y\™Xİ
-‹Ùš[HŠNÂˆYŠ\›Ùš[JH›İÈ™]È\œ›ÜŠ”\™š[ÈÛY[H°èÛÈ[˜ÛÛ˜YËˆŠNÂˆÛÛœİ[™[™]È]Jİ\™Ù][YJ
-JÜÙ\šXÙK™\˜][Û—ÛZ[]\ÊŒ
-K\œš]˜[XÜ™X]P\œš]˜[ÛÙJ
-NÂˆÛÛœİÙ\œ›Üœ›Ùš[Q\œ›ÜŸOX]ØZ]‹™œ›ÛJœ›Ùš[\ÈŠK\]JÙ[Û˜[YN›˜[YKÛ™_JK™\JšY‹\Ù\‹šY
-NÂˆYŠ›Ùš[Q\œ›ÜŠH›İÈ™]È\œ›ÜŠ“°èÛÈ›ÚHÜÜğë]™[]X[^˜\ˆÙ]\ÈYÜËˆŠNÂˆÛÛœİÙ]N˜\Ú[Y[\œ›ÜŸOX]ØZ]‹™œ›ÛJ˜\Ú[Y[ÈŠKš[œÙ\
-Âˆİ\İÛY\—ÚY\Ù\‹šY˜\˜™\—ÚY˜˜\˜™\‹šYÙ\šXÙWÚYœÙ\šXÙKšYİ\×Ø]œİ\ÒTÓÔİš[™Ê
-K[™×Ø]™[™ÒTÓÔİš[™Ê
-Kˆİ]\Îˆœ[™[™È‹İ\İÛY\—Û˜[YWÜÛ˜\Úİ›˜[YKÙ\šXÙWÛ˜[YWÜÛ˜\ÚİœÙ\šXÙK›˜[YKšXÙWØÙ[×ÜÛ˜\ÚİœÙ\šXÙKœšXÙWØÙ[Ë\œš]˜[ØÛÙWÚ\Ú˜\œš]˜[š\ÚˆJKœÙ[Xİ
-šYŠKœÚ[™ÛJ
-NÂˆYŠ\œ›ÜŸX\Ú[Y[
-H›İÈ™]È\œ›ÜŠ\œ›ÜË˜ÛÙOOOHŒŒÔHŸ\œ›ÜË˜ÛÙOOOHŒŒÍLHÈ‘\ÜÙHÜ°è\š[ÈXØX›İHHÙ\ˆ™\Ù\˜YËˆ\ØÛÛHİ]›Ëˆ™\œ›ÜË›Y\ÜØYÙOÏÈ‘˜[H[È™\Ù\˜\‹ˆŠNÂˆÛÛœİ˜\X]ØZ]ÛÛÚÚY\Ê
-NÂˆ˜\‹œÙ]
-\Ø\œš]˜[ØÛÙH‹\œš]˜[˜ÛÙKÚÛ›NYKÙXİ\™Nœ›ØÙ\ÜË™[‹““ÑWÑS•OOHœ›ÙXİ[Ûˆ‹Ø[YTÚ]Nˆ›^‹]ˆ‹ØYÙ[™[Y[ËXÛÛ™š\›XYÈ‹X^YÙNŒJNÂˆ™]˜[Y]T]
-‹ØYÙ[™[Y[ÜÈŠNÜ™]˜[Y]T]
-‹Ùš[HŠNÂˆ™Y\™Xİ
-‹ØYÙ[™[Y[ËXÛÛ™š\›XYÈŠNÂŸB
+export async function getAvailableSlots(input:{serviceId:string;barberId:string;date:string}){
+ return getAvailableTimes(input.serviceId,input.barberId,input.date);
+}
+export async function createAppointment(form:FormData){
+ const {user}=await requireUser();
+ const serviceId=String(form.get("service_id")??""),barberId=String(form.get("barber_id")??"");
+ const date=String(form.get("date")??""),time=String(form.get("time")??"");
+ const name=String(form.get("customer_name")??"").trim(),phone=String(form.get("customer_phone")??"").trim();
+ if(!serviceId||!barberId||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||name.length<2||phone.length<8) throw new Error("Confira os dados do agendamento.");
+ const available=await getAvailableTimes(serviceId,barberId,date);
+ const start=new Date(date+"T"+time+":00-03:00");
+ if(!available.includes(time)) throw new Error("Esse horÃ¡rio nÃ£o estÃ¡ mais disponÃ­vel. Escolha outro.");
+ const db=createAdminClient();
+ const [{data:service},{data:barber},{data:profile},{data:activeAppointment},{data:activeQueue}] = await Promise.all([
+  db.from("services").select("id,name,duration_minutes,price_cents").eq("id",serviceId).eq("active",true).maybeSingle(),
+  db.from("barbers").select("id").eq("id",barberId).eq("active",true).maybeSingle(),
+  db.from("profiles").select("id").eq("id",user.id).maybeSingle(),
+  db.from("appointments").select("id").eq("customer_id",user.id).in("status",["pending","confirmed","checked_in"]).limit(1).maybeSingle(),
+  db.from("queue_entries").select("id").eq("customer_id",user.id).in("status",["waiting","called","in_service"]).limit(1).maybeSingle()
+ ]);
+ if(!service||!barber) redirect("/agendar");
+ if(activeAppointment||activeQueue) redirect("/fila");
+ if(!profile) throw new Error("Perfil do cliente nÃ£o encontrado.");
+ const end=new Date(start.getTime()+service.duration_minutes*60000),arrival=createArrivalCode();
+ const {error:profileError}=await db.from("profiles").update({full_name:name,phone}).eq("id",user.id);
+ if(profileError) throw new Error("NÃ£o foi possÃ­vel atualizar seus dados.");
+ const {data:appointment,error}=await db.from("appointments").insert({
+  customer_id:user.id,barber_id:barber.id,service_id:service.id,starts_at:start.toISOString(),ends_at:end.toISOString(),
+  status:"pending",customer_name_snapshot:name,service_name_snapshot:service.name,price_cents_snapshot:service.price_cents,arrival_code_hash:arrival.hash
+ }).select("id").single();
+ if(error||!appointment) throw new Error(error?.code==="23P01"||error?.code==="23505"?"Esse horÃ¡rio acabou de ser reservado. Escolha outro.":error?.message??"Falha ao reservar.");
+ const jar=await cookies();
+ jar.set("yp_arrival_code",arrival.code,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/agendamento-confirmado",maxAge:600});
+ revalidatePath("/agendamentos");revalidatePath("/fila");
+ redirect("/agendamento-confirmado");
+}

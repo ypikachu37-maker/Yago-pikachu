@@ -1,67 +1,54 @@
-≤◊h∫◊.∂ÿ^ï´-„M4°˛∑ÎÜÚµÎZ]ãôúõ€JúõŸö[\»äKù\]JŸù[€ò[YNõò[Y_JKô\JöYãY
-N»YäJHòY
-KõY\‹ÿYŸJN»ôYúô\⁄
-
-N¬üBô^‹ù\ﬁ[ò»ù[ò›[€à\ÿYò\òô\î› éëõ‹õQ]J^¬à]ÿZ]ô\]Z\ôS›€ô\êX[ä
-N»€€ú›Y]äãöYäKö[OYãôŸ]
-ú›»äH\»ö[N¬àYäJö[H[ú›[òŸ[Ÿàö[JJHòY
-îŸ[X⁄[€ôH[XHõ›ÀàäN¬àYäYö[Kú⁄^ôJHòY
-îŸ[X⁄[€ôH[XHõ›ÀàäN¬àYäö[Kú⁄^ôOçLçéV»ö[XYŸK⁄úY»ãö[XYŸK‹ô»ãö[XYŸK›ŸXúóKö[ò€Y\ ö[Kù\JJHòY
-ëõ›»]ôHŸ\àîÀë»›H—Pî]0ÍHHPãàäN¬à€€ú›^Yö[Kù\OOOHö[XYŸK‹ô»è»úô»éôö[Kù\OOOHö[XYŸK›ŸXúè»ùŸXúéàöú»ãèX‹ôX]PYZ[ê€Y[ù
-
-K]ZY
-»ã»äÿ‹û\Àúò[ô€UURQ
-
-J»ãàäŸ^¬à€€ú›Ÿ\úõ‹éùY_OX]ÿZ]ãú›‹òYŸKôúõ€Jòò\òô\ã\›‹»äKù\ÿY
-]ö[Kÿ€€ù[ù\Nôö[Kù\_JN»YäYJHòY
-YKõY\‹ÿYŸJN¬à€€ú›Ÿ]_OYãú›‹òYŸKôúõ€Jòò\òô\ã\›‹»äKôŸ]XõX’\õ
-]
-N»€€ú›Ÿ\úõ‹üOX]ÿZ]ãôúõ€Jòò\òô\ú»äKù\]Jÿ]ò]\ó›\õô]KúXõX’\õJKô\JöYãY
-N»Yä\úõ‹äHòY
-\úõ‹ãõY\‹ÿYŸJN»ôYúô\⁄
-
-N¬üBô^‹ù\ﬁ[ò»ù[ò›[€àÿ]ôU€‹ö⁄[ô“›\ú éëõ‹õQ]J^¬à]ÿZ]ô\]Z\ôS›€ô\êX[ä
-N»€€ú›ò\òô\ó⁄Y]äãòò\òô\ó⁄YäKŸYZŸ^OSù[Xô\ääãùŸYZŸ^HäJK‹[ú◊ÿ]]äãõ‹[ú◊ÿ]äK€‹Ÿ\◊ÿ]]äãò€‹Ÿ\◊ÿ]äKúôXZ◊‹›\ù◊ÿ]]äãòúôXZ◊‹›\ù◊ÿ]ä_ù[úôXZ◊Ÿ[ô◊ÿ]]äãòúôXZ◊Ÿ[ô◊ÿ]ä_ù[¬àYäXò\òô\ó⁄YSù[Xô\ãö\“[ùYŸ\äŸYZŸ^J_ŸYZŸ^OŸYZŸ^Oçü[‹[ú◊ÿ]X€‹Ÿ\◊ÿ]€‹Ÿ\◊ÿ][‹[ú◊ÿ]
-HòY
-ê€€ôö\òHXHH‹∞Ë\ö[ÀàäN¬àYäõ€€X[äúôXZ◊‹›\ù◊ÿ]
-HOOPõ€€X[äúôXZ◊Ÿ[ô◊ÿ]
-JHòY
-í[ôõ‹õYH[∞ÎX⁄[»Hö[H»[ù\ùò[ÀàäN¬à€€ú›Ÿ\úõ‹üOX]ÿZ]‹ôX]PYZ[ê€Y[ù
-
-Kôúõ€Jòò\òô\ó›€‹ö⁄[ô◊⁄›\ú»äKù\Ÿ\ù
-ÿò\òô\ó⁄YŸYZŸ^K‹[ú◊ÿ]€‹Ÿ\◊ÿ]úôXZ◊‹›\ù◊ÿ]úôXZ◊Ÿ[ô◊ÿ]X›]ôNùùY_K€€ê€€ôõX›àòò\òô\ó⁄YŸYZŸ^HüJN»Yä\úõ‹äHòY
-\úõ‹ãõY\‹ÿYŸJN»ôYúô\⁄
-
-N¬üBô^‹ù\ﬁ[ò»ù[ò›[€àY[YSŸôäéëõ‹õQ]J^¬à]ÿZ]ô\]Z\ôS›€ô\êX[ä
-N»€€ú›ò\òô\ó⁄Y]äãòò\òô\ó⁄YäKO]äãú›\ù◊ÿ]äKè]äãô[ô◊ÿ]äN¬àYäXò\òô\ó⁄YX_Xüô]»]JäO[ô]»]JJJHòY
-í[ôõ‹õYH\∞Î[Ÿ»Hõ€ÿH∞Ë[YÀàäN¬à€€ú›Ÿ\úõ‹üOX]ÿZ]‹ôX]PYZ[ê€Y[ù
-
-Kôúõ€Jòò\òô\ó›[YW€ŸôàäKö[úŸ\ù
-ÿò\òô\ó⁄Y›\ù◊ÿ]õô]»]JJKù“T”‘›ö[ô 
-K[ô◊ÿ]õô]»]JäKù“T”‘›ö[ô 
-KôX\€€éùäãúôX\€€àä_ù[JN»Yä\úõ‹äHòY
-\úõ‹ãõY\‹ÿYŸJN»ôYúô\⁄
-
-N¬üBô^‹ù\ﬁ[ò»ù[ò›[€à[]U[YSŸôäéëõ‹õQ]J^¬à]ÿZ]ô\]Z\ôS›€ô\êX[ä
-N»€€ú›Ÿ\úõ‹üOX]ÿZ]‹ôX]PYZ[ê€Y[ù
-
-Kôúõ€Jòò\òô\ó›[YW€ŸôàäKô[]J
-Kô\JöYãäãöYäJN»Yä\úõ‹äHòY
-\úõ‹ãõY\‹ÿYŸJN»ôYúô\⁄
-
-N¬üBô^‹ù\ﬁ[ò»ù[ò›[€àÿ]ôTŸ\ùöXŸJéëõ‹õQ]J^¬à]ÿZ]ô\]Z\ôS›€ô\êX[ä
-N»€€ú›Y]äãöYäKò[YO]äãõò[YHäK\ò][€ó€Z[ù]\œSù[Xô\ääãô\ò][€ó€Z[ù]\»äJKöXŸOSù[Xô\ääãúöXŸHäJN¬àYä[ò[Y_Sù[Xô\ãö\“[ùYŸ\ä\ò][€ó€Z[ù]\ _\ò][€ó€Z[ù]\œ_\ò][€ó€Z[ù]\œåÕåSù[Xô\ãö\—ö[ö]JöXŸJ_öXŸO
-HòY
-ê€€ôö\òHõ€YK\òpÈË€»HôpÈ€ÀàäN¬à€€ú›èX‹ôX]PYZ[ê€Y[ù
-
-K^[ÿY^€ò[YK\ò][€ó€Z[ù]\ÀöXŸWÿŸ[ùŒìX]úõ›[ô
-öXŸJåL
-KX›]ôNôãôŸ]
-òX›]ôHäOOOHõ€àüN¬à€€ú›Ÿ\úõ‹üOZYÿ]ÿZ]ãôúõ€JúŸ\ùöXŸ\»äKù\]J^[ÿY
-Kô\JöYãY
-Nò]ÿZ]ãôúõ€JúŸ\ùöXŸ\»äKö[úŸ\ù
-^[ÿY
-N»Yä\úõ‹äHòY
-\úõ‹ãõY\‹ÿYŸJN»ôYúô\⁄
-
-N¬üB
+"use server";
+import { revalidatePath } from "next/cache";
+import { requireOwnerAal2 } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+const v=(f:FormData,k:string)=>String(f.get(k)??"").trim();
+const bad=(s:string):never=>{throw new Error(s)};
+const refresh=()=>{revalidatePath("/admin");revalidatePath("/admin/configuracoes");revalidatePath("/agendar")};
+export async function createBarber(f:FormData){
+ await requireOwnerAal2(); const email=v(f,"email").toLowerCase(),name=v(f,"display_name");
+ if(!email||!name) bad("Informe nome e e-mail.");
+ const db=createAdminClient();
+ const {data,error}=await db.auth.admin.inviteUserByEmail(email,{data:{full_name:name},redirectTo:process.env.NEXT_PUBLIC_SITE_URL?process.env.NEXT_PUBLIC_SITE_URL+"/entrar":undefined});
+ if(error) bad(error.message);
+ const invitedUser=data.user!;
+ if(!invitedUser) bad("O convite n√£o retornou usu√°rio.");
+ const {error:pe}=await db.from("profiles").update({full_name:name,role:"barber"}).eq("id",invitedUser.id); if(pe) bad(pe.message);
+ const {error:be}=await db.from("barbers").insert({id:invitedUser.id,display_name:name,active:false,can_call_customers:false,commission_percent:0}); if(be) bad(be.message);
+ refresh();
+}
+export async function updateBarber(f:FormData){
+ await requireOwnerAal2(); const id=v(f,"id"),name=v(f,"display_name"),pct=Number(v(f,"commission_percent"));
+ if(!id||!name||!Number.isFinite(pct)||pct<0||pct>100) bad("Nome e repasse entre 0 e 100 s√£o obrigat√≥rios.");
+ const db=createAdminClient(),{error}=await db.from("barbers").update({display_name:name,active:f.get("active")==="on",can_call_customers:f.get("can_call_customers")==="on",commission_percent:pct}).eq("id",id);
+ if(error) bad(error.message); const {error:pe}=await db.from("profiles").update({full_name:name}).eq("id",id); if(pe) bad(pe.message); refresh();
+}
+export async function uploadBarberPhoto(f:FormData){
+ await requireOwnerAal2(); const id=v(f,"id"),file=f.get("photo") as File;
+ if(!(file instanceof File)) bad("Selecione uma foto.");
+ if(!file.size) bad("Selecione uma foto.");
+ if(file.size>5242880||!["image/jpeg","image/png","image/webp"].includes(file.type)) bad("Foto deve ser JPG, PNG ou WEBP at√© 5 MB.");
+ const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",db=createAdminClient(),path=id+"/"+crypto.randomUUID()+"."+ext;
+ const {error:ue}=await db.storage.from("barber-photos").upload(path,file,{contentType:file.type}); if(ue) bad(ue.message);
+ const {data}=db.storage.from("barber-photos").getPublicUrl(path); const {error}=await db.from("barbers").update({avatar_url:data.publicUrl}).eq("id",id); if(error) bad(error.message); refresh();
+}
+export async function saveWorkingHours(f:FormData){
+ await requireOwnerAal2(); const barber_id=v(f,"barber_id"),weekday=Number(v(f,"weekday")),opens_at=v(f,"opens_at"),closes_at=v(f,"closes_at"),break_starts_at=v(f,"break_starts_at")||null,break_ends_at=v(f,"break_ends_at")||null;
+ if(!barber_id||!Number.isInteger(weekday)||weekday<0||weekday>6||!opens_at||!closes_at||closes_at<=opens_at) bad("Confira dia e hor√°rio.");
+ if(Boolean(break_starts_at)!==Boolean(break_ends_at)) bad("Informe in√≠cio e fim do intervalo.");
+ const {error}=await createAdminClient().from("barber_working_hours").upsert({barber_id,weekday,opens_at,closes_at,break_starts_at,break_ends_at,active:true},{onConflict:"barber_id,weekday"}); if(error) bad(error.message); refresh();
+}
+export async function addTimeOff(f:FormData){
+ await requireOwnerAal2(); const barber_id=v(f,"barber_id"),a=v(f,"starts_at"),b=v(f,"ends_at");
+ if(!barber_id||!a||!b||new Date(b)<=new Date(a)) bad("Informe per√≠odo de folga v√°lido.");
+ const {error}=await createAdminClient().from("barber_time_off").insert({barber_id,starts_at:new Date(a).toISOString(),ends_at:new Date(b).toISOString(),reason:v(f,"reason")||null}); if(error) bad(error.message); refresh();
+}
+export async function deleteTimeOff(f:FormData){
+ await requireOwnerAal2(); const {error}=await createAdminClient().from("barber_time_off").delete().eq("id",v(f,"id")); if(error) bad(error.message); refresh();
+}
+export async function saveService(f:FormData){
+ await requireOwnerAal2(); const id=v(f,"id"),name=v(f,"name"),duration_minutes=Number(v(f,"duration_minutes")),price=Number(v(f,"price"));
+ if(!name||!Number.isInteger(duration_minutes)||duration_minutes<5||duration_minutes>360||!Number.isFinite(price)||price<0) bad("Confira nome, dura√ß√£o e pre√ßo.");
+ const db=createAdminClient(),payload={name,duration_minutes,price_cents:Math.round(price*100),active:f.get("active")==="on"};
+ const {error}=id?await db.from("services").update(payload).eq("id",id):await db.from("services").insert(payload); if(error) bad(error.message); refresh();
+}

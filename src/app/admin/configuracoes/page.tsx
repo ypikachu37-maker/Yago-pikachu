@@ -1,20 +1,35 @@
-²×hº×.¶Ø^•«-ãM4¡ÿ<ÓFòµëZÙ^HÙ^\Ë›X\
-
-JOOÜ[ÛˆÙ^O^Ú_H˜[YO^Ú_OÙOÛÜ[ÛŠ_OÜÙ[XİÛX™[]ˆÛ\ÜÓ˜[YOH™ÜšYX™[’[°ëXÚ[Ï[œ]˜[YOH›Ü[œ×Ø]ˆ\OH[YHˆ™\]Z\™YÏÛX™[X™[‘š[O[œ]˜[YOH˜ÛÜÙ\×Ø]ˆ\OH[YHˆ™\]Z\™YÏÛX™[Ù]]ˆÛ\ÜÓ˜[YOH™ÜšYX™[’[\˜[È[°ëXÚ[Ï[œ]˜[YOH˜œ™XZ×Üİ\×Ø]ˆ\OH[YH‹ÏÛX™[X™[’[\˜[Èš[O[œ]˜[YOH˜œ™XZ×Ù[™×Ø]ˆ\OH[YH‹ÏÛX™[Ù]]ÛˆÛ\ÜÓ˜[YOH˜ˆ”ĞSTˆÔ°àT’SÏØ]ÛÙ›Ü›O‚ˆÏ‘^YY[HØY\İ˜YÏÚÏÊİ\œÏÏÖ×JK›X\
-OÛ\ÜÓ˜[YOH››İXÙHˆÙ^O^ÚšYOÜİY™‹™š[™
-O˜‹šYOOZ˜˜\˜™\—ÚY
-OË™\Ü^WÛ˜[Y_H0­ÈÙ^\ÖÚÙYZÙ^W_H0­ÈÚ›Ü[œ×Ø]œÛXÙJJ_x $ŞÚ˜ÛÜÙ\×Ø]œÛXÙJJ_^Ú˜œ™XZ×Üİ\×Ø]Èˆ0­È[\˜[ÈŠÚ˜œ™XZ×Üİ\×Ø]œÛXÙJJJÈ¸ $ÈŠÚ˜œ™XZ×Ù[™×Ø]ËœÛXÙJJNˆˆŸOÜŠ_BˆÏ‘›ÛØ\ÈH›Ü]YZ[ÜÏÚÏ›Ü›HXİ[Û^ØY[YSÙ™ŸHÛ\ÜÓ˜[YOHœİXÚÈX™[˜\˜™Z\›ÏÙ[Xİ˜[YOH˜˜\˜™\—ÚYÜİY™‹›X\
-OÜ[ÛˆÙ^O^Ø‹šYH˜[YO^Ø‹šYOØ‹™\Ü^WÛ˜[Y_OÛÜ[ÛŠ_OÜÙ[XİÛX™[]ˆÛ\ÜÓ˜[YOH™ÜšYX™[’[°ëXÚ[Ï[œ]˜[YOHœİ\×Ø]ˆ\OH™]][YK[ØØ[ˆ™\]Z\™YÏÛX™[X™[‘š[O[œ]˜[YOH™[™×Ø]ˆ\OH™]][YK[ØØ[ˆ™\]Z\™YÏÛX™[Ù]X™[“[İ]›Ï[œ]˜[YOHœ™X\ÛÛˆˆX^[™İ^ÌÌKÏÛX™[]ÛˆÛ\ÜÓ˜[YOH˜ˆÙXÛÛ™\H“ÔUQPTˆT°ãSÑÏØ]ÛÙ›Ü›O‚ˆÊÙ™œÏÏÖ×JK›X\
-ÏO›Ü›HXİ[Û^Ù[]U[YSÙ™ŸHÛ\ÜÓ˜[YOH››İXÙHˆÙ^O^ÛËšYO[œ]\OHšY[ˆˆ˜[YOHšYˆ˜[YO^ÛËšYKÏÜİY™‹™š[™
-O˜‹šYOO[Ë˜˜\˜™\—ÚY
-OË™\Ü^WÛ˜[Y_H0­ÈÛ™]È]JËœİ\×Ø]
-KÓØØ[Tİš[™ÊœP”ˆŠ_H8 $ÈÛ™]È]JË™[™×Ø]
-KÓØØ[Tİš[™ÊœP”ˆŠ_O]ÛˆÛ\ÜÓ˜[YOH˜ˆÙXÛÛ™\H”‘SSÕ‘TØ]ÛÙ›Ü›OŠ_OÏŸOÜÙXİ[Û‚ˆÙXİ[ÛˆÛ\ÜÓ˜[YOHœ[™[]ˆÛ\ÜÓ˜[YOH™^YXœ›İÈŒÈ0­ÈØ]0è[ÙÛÏÙ]”Ù\špéÛÜÏÚ›Ü›HXİ[Û^ÜØ]™TÙ\šXÙ_HÛ\ÜÓ˜[YOHœİXÚÈX™[“›ÛYO[œ]˜[YOH›˜[YHˆ™\]Z\™YZ[“[™İ^ÌŸKÏÛX™[]ˆÛ\ÜÓ˜[YOH™ÜšYX™[‘\˜péğèÛÈ
-Z[]ÜÊO[œ]˜[YOH™\˜][Û—ÛZ[]\Èˆ\OH›[X™\ˆˆZ[HHˆX^HŒÍŒˆ™\]Z\™YÏÛX™[X™[”™péÛÈ
-‰
-O[œ]˜[YOHœšXÙHˆ\OH›[X™\ˆˆZ[HŒˆİ\HŒŒHˆ™\]Z\™YÏÛX™[Ù]X™[[œ]\OH˜ÚXÚØ›Şˆ˜[YOH˜Xİ]™HˆY˜][ÚXÚÙYÏˆ]]›ÏÛX™[]ÛˆÛ\ÜÓ˜[YOH˜ˆĞQTÕTˆÑT•’páÓÏØ]ÛÙ›Ü›O‚ˆÊÙ\šXÙ\ÏÏÖ×JK›[™İOOLÏÛ\ÜÓ˜[YOH››İXÙH“™[š[HÙ\špéÛÈØY\İ˜YËˆYÙ[™[Y[È[™\ÜÛ°ë]™[]0êHØY\İ˜\ˆ[HÙ\špéÛÈ]]›ËÜŠÙ\šXÙ\ÏÏÖ×JK›X\
-ÏO›Ü›HXİ[Û^ÜØ]™TÙ\šXÙ_HÛ\ÜÓ˜[YOHœ[™[İXÚÈˆÙ^O^ÜËšYO[œ]\OHšY[ˆˆ˜[YOHšYˆ˜[YO^ÜËšYKÏX™[“›ÛYO[œ]˜[YOH›˜[YHˆY˜][˜[YO^ÜË›˜[Y_H™\]Z\™YÏÛX™[]ˆÛ\ÜÓ˜[YOH™ÜšYX™[‘\˜péğèÛÏ[œ]˜[YOH™\˜][Û—ÛZ[]\Èˆ\OH›[X™\ˆˆZ[HHˆX^HŒÍŒˆY˜][˜[YO^ÜË™\˜][Û—ÛZ[]\ßKÏÛX™[X™[”™péÛÈ
-‰
-O[œ]˜[YOHœšXÙHˆ\OH›[X™\ˆˆZ[HŒˆİ\HŒŒHˆY˜][˜[YO^ÊËœšXÙWØÙ[ËÌL
-KÑš^Y
-Š_KÏÛX™[Ù]X™[[œ]\OH˜ÚXÚØ›Şˆ˜[YOH˜Xİ]™HˆY˜][ÚXÚÙY^ÜË˜Xİ]™_KÏˆ]]›ÏÛX™[]ÛˆÛ\ÜÓ˜[YOH˜ˆÙXÛÛ™\H”ĞSTˆÑT•’páÓÏØ]ÛÙ›Ü›OŠ_OÜÙXİ[Û‚ˆÜÙXİ[ÛÛXZ[ÂŸ
+import Link from "next/link";
+import Image from "next/image";
+import { requireOwnerAal2 } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { addTimeOff, createBarber, deleteTimeOff, saveService, saveWorkingHours, updateBarber, uploadBarberPhoto } from "./actions";
+export const dynamic="force-dynamic";
+const days=["Domingo","Segunda-feira","TerÃ§a-feira","Quarta-feira","Quinta-feira","Sexta-feira","SÃ¡bado"];
+export default async function AtendimentoSettingsPage(){
+ await requireOwnerAal2();
+ const db=createAdminClient();
+ const [{data:barbers},{data:services},{data:hours},{data:offs}]=await Promise.all([
+  db.from("barbers").select("id,display_name,avatar_url,active,can_call_customers,commission_percent").order("display_name"),
+  db.from("services").select("id,name,duration_minutes,price_cents,active").order("name"),
+  db.from("barber_working_hours").select("id,barber_id,weekday,opens_at,closes_at,break_starts_at,break_ends_at").order("weekday"),
+  db.from("barber_time_off").select("id,barber_id,starts_at,ends_at,reason").gte("ends_at",new Date().toISOString()).order("starts_at")
+ ]);
+ const staff=barbers??[];
+ return <main className="shell"><header className="nav"><Link className="brand" href="/">YP <small>BARBER</small></Link><Link className="navlinks" href="/admin">Voltar ao painel</Link></header><section className="page">
+ <div className="eyebrow">Painel administrativo Â· MFA AAL2</div><h1>ConfiguraÃ§Ãµes <span className="gold">do atendimento</span></h1>
+ <p className="muted">Nenhum barbeiro ou serviÃ§o Ã© prÃ©-cadastrado. O cliente sÃ³ poderÃ¡ agendar quando houver dados ativos e expediente definido.</p>
+ <section className="panel"><div className="eyebrow">01 Â· Equipe</div><h2>Barbeiros</h2>
+ <form action={createBarber} className="stack"><label>Nome<input name="display_name" required minLength={2}/></label><label>E-mail para convite<input name="email" type="email" required/></label><button className="btn" type="submit">CONVIDAR BARBEIRO</button></form>
+ {staff.length===0?<p className="notice">Nenhum barbeiro cadastrado.</p>:staff.map(b=><article className="panel" key={b.id}><h3>{b.display_name}</h3>{b.avatar_url?<Image src={b.avatar_url} alt={b.display_name} width={88} height={88} unoptimized/>:<p className="muted">Sem foto</p>}
+ <form action={updateBarber} className="stack"><input type="hidden" name="id" value={b.id}/><label>Nome<input name="display_name" defaultValue={b.display_name} required/></label><label>Repasse (%)<input name="commission_percent" type="number" min="0" max="100" step="0.01" defaultValue={b.commission_percent}/></label><label><input type="checkbox" name="active" defaultChecked={b.active}/> Ativo</label><label><input type="checkbox" name="can_call_customers" defaultChecked={b.can_call_customers}/> Pode chamar clientes</label><button className="btn secondary">SALVAR BARBEIRO</button></form>
+ <form action={uploadBarberPhoto} className="stack"><input type="hidden" name="id" value={b.id}/><label>Foto<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label><button className="btn secondary">ENVIAR FOTO</button></form></article>)}</section>
+ <section className="panel"><div className="eyebrow">02 Â· Expediente</div><h2>HorÃ¡rios por barbeiro</h2>
+ {staff.length===0?<p className="notice">Cadastre um barbeiro para definir horÃ¡rios.</p>:<>
+ <form action={saveWorkingHours} className="stack"><label>Barbeiro<select name="barber_id">{staff.map(b=><option key={b.id} value={b.id}>{b.display_name}</option>)}</select></label><label>Dia<select name="weekday">{days.map((d,i)=><option key={i} value={i}>{d}</option>)}</select></label><div className="grid"><label>InÃ­cio<input name="opens_at" type="time" required/></label><label>Fim<input name="closes_at" type="time" required/></label></div><div className="grid"><label>Intervalo inÃ­cio<input name="break_starts_at" type="time"/></label><label>Intervalo fim<input name="break_ends_at" type="time"/></label></div><button className="btn">SALVAR HORÃRIO</button></form>
+ <h3>Expediente cadastrado</h3>{(hours??[]).map(h=><p className="notice" key={h.id}>{staff.find(b=>b.id===h.barber_id)?.display_name} Â· {days[h.weekday]} Â· {h.opens_at.slice(0,5)}â€“{h.closes_at.slice(0,5)}{h.break_starts_at?" Â· intervalo "+h.break_starts_at.slice(0,5)+"â€“"+h.break_ends_at?.slice(0,5):""}</p>)}
+ <h3>Folgas e bloqueios</h3><form action={addTimeOff} className="stack"><label>Barbeiro<select name="barber_id">{staff.map(b=><option key={b.id} value={b.id}>{b.display_name}</option>)}</select></label><div className="grid"><label>InÃ­cio<input name="starts_at" type="datetime-local" required/></label><label>Fim<input name="ends_at" type="datetime-local" required/></label></div><label>Motivo<input name="reason" maxLength={300}/></label><button className="btn secondary">BLOQUEAR PERÃODO</button></form>
+ {(offs??[]).map(o=><form action={deleteTimeOff} className="notice" key={o.id}><input type="hidden" name="id" value={o.id}/>{staff.find(b=>b.id===o.barber_id)?.display_name} Â· {new Date(o.starts_at).toLocaleString("pt-BR")} â€“ {new Date(o.ends_at).toLocaleString("pt-BR")}<button className="btn secondary">REMOVER</button></form>)}</>}</section>
+ <section className="panel"><div className="eyebrow">03 Â· CatÃ¡logo</div><h2>ServiÃ§os</h2><form action={saveService} className="stack"><label>Nome<input name="name" required minLength={2}/></label><div className="grid"><label>DuraÃ§Ã£o (minutos)<input name="duration_minutes" type="number" min="5" max="360" required/></label><label>PreÃ§o (R$)<input name="price" type="number" min="0" step="0.01" required/></label></div><label><input type="checkbox" name="active" defaultChecked/> Ativo</label><button className="btn">CADASTRAR SERVIÃ‡O</button></form>
+ {(services??[]).length===0?<p className="notice">Nenhum serviÃ§o cadastrado. Agendamento indisponÃ­vel atÃ© cadastrar um serviÃ§o ativo.</p>:(services??[]).map(s=><form action={saveService} className="panel stack" key={s.id}><input type="hidden" name="id" value={s.id}/><label>Nome<input name="name" defaultValue={s.name} required/></label><div className="grid"><label>DuraÃ§Ã£o<input name="duration_minutes" type="number" min="5" max="360" defaultValue={s.duration_minutes}/></label><label>PreÃ§o (R$)<input name="price" type="number" min="0" step="0.01" defaultValue={(s.price_cents/100).toFixed(2)}/></label></div><label><input type="checkbox" name="active" defaultChecked={s.active}/> Ativo</label><button className="btn secondary">SALVAR SERVIÃ‡O</button></form>)}</section>
+ </section></main>;
+}

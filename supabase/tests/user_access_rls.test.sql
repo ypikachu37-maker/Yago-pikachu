@@ -176,9 +176,11 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select is((select enabled from public.role_availability where role='administrator'),false,'convites de administrador começam desabilitados');
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+set local role service_role;
 select public.set_role_availability('administrator','true','10000000-0000-4000-8000-000000000005');
 update public.profiles set is_active=true,deactivated_at=null
 where id='10000000-0000-4000-8000-000000000008';
+reset role;
 select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),true,'proprietário AAL2 pode liberar e ativar administrador');
 
 -- Administrators receive only the role defaults and owner-defined overrides.

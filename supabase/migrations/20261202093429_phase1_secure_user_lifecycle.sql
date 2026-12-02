@@ -552,8 +552,18 @@ using (
   )
 );
 
--- Protected access fields are changed only by audited server-side APIs using service_role.
+-- Sensitive account and authorization tables are read-only to browser roles.
+revoke insert, update, delete, truncate, references, trigger
+  on public.permission_catalog, public.role_permissions, public.user_permissions,
+     public.role_availability, public.access_audit_logs, public.user_invitations
+  from anon, authenticated;
+
+-- Profile self-service is limited to the two safe contact columns.
+revoke insert, delete, truncate, references, trigger on public.profiles from anon, authenticated;
+revoke update on public.profiles from anon, authenticated;
 revoke update (role, is_active, deactivated_at) on public.profiles from authenticated;
+grant update (full_name, phone) on public.profiles to authenticated;
+revoke update on public.role_availability from anon, authenticated;
 revoke update (enabled) on public.role_availability from authenticated;
 
 create or replace function public.has_app_permission(p_permission text)

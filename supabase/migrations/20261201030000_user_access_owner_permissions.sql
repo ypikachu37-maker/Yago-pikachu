@@ -107,10 +107,10 @@ begin
   select p.role,p.is_active into v_role,v_active from public.profiles p where p.id=(select auth.uid());
   if not found or not v_active then return false; end if;
   if v_role='owner'::public.app_role then return public.is_owner_aal2(); end if;
-  return exists(select 1 from public.user_permissions up
-      where up.user_id=(select auth.uid()) and up.permission_key=p_permission and up.enabled)
-    or exists(select 1 from public.role_permissions rp
-      where rp.role=v_role and rp.permission_key=p_permission and rp.enabled);
+  if exists(select 1 from public.user_permissions up where up.user_id=(select auth.uid()) and up.permission_key=p_permission) then
+    return (select up.enabled from public.user_permissions up where up.user_id=(select auth.uid()) and up.permission_key=p_permission);
+  end if;
+  return exists(select 1 from public.role_permissions rp where rp.role=v_role and rp.permission_key=p_permission and rp.enabled);
 end;
 $$;
 revoke all on function public.has_app_permission(text) from public, anon;

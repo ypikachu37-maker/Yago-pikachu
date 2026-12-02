@@ -30,7 +30,6 @@ set role = case id
   when '10000000-0000-4000-8000-000000000002' then 'barber'::public.app_role
   when '10000000-0000-4000-8000-000000000005' then 'owner'::public.app_role
   when '10000000-0000-4000-8000-000000000006' then 'owner'::public.app_role
-  when '10000000-0000-4000-8000-000000000007' then 'owner'::public.app_role
   when '10000000-0000-4000-8000-000000000008' then 'administrator'::public.app_role
   when '10000000-0000-4000-8000-000000000009' then 'reception'::public.app_role
   when '10000000-0000-4000-8000-000000000010' then 'barber'::public.app_role

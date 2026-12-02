@@ -37,6 +37,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Generate npm lockfile without changing declared dependencies
+        timeout-minutes: 5
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --fetch-retries=3 --fetch-timeout=60000
+
       - name: Verify Next.js SWC optional dependencies are locked
         run: |
           node <<'NODE'
@@ -148,4 +152,17 @@ jobs:
           else
             echo "Supabase CLI was not installed; no local stack was started."
           fi
+
+      - name: Commit generated lockfile only after every validation passes
+        if: success()
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore(deps): generate reproducible npm lockfile [skip ci]"
+          git push origin HEAD:feature/phase1-security-user-management
 

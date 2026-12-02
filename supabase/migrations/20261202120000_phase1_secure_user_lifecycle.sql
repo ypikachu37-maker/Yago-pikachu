@@ -441,3 +441,40 @@ $$;
 
 revoke all on function public.set_user_permissions(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.set_user_permissions(uuid,uuid,jsonb) to service_role;
+
+create or replace function public.set_role_availability(
+  p_role public.app_role,
+  p_enabled boolean,
+  p_actor_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_role not in ('administrator'::public.app_role, 'barber'::public.app_role, 'reception'::public.app_role) then
+    raise exception 'Esta função não pode ser configurada por esta operação.';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_actor_id and p.role = 'owner'::public.app_role and p.is_active
+  ) then
+    raise exception 'Somente proprietário ativo pode configurar a disponibilidade de funções.';
+  end if;
+
+  insert into public.role_availability(role, enabled, updated_by, updated_at)
+  values (p_role, p_enabled, p_actor_id, now())
+  on conflict (role) do update
+    set enabled = excluded.enabled,
+        updated_by = excluded.updated_by,
+        updated_at = excluded.updated_at;
+
+  insert into public.access_audit_logs(actor_id, action, details)
+  values (p_actor_id, 'role.availability.updated',
+          jsonb_build_object('role', p_role::text, 'enabled', p_enabled));
+end;
+$$;
+
+revoke all on function public.set_role_availability(public.app_role,boolean,uuid) from public, anon, authenticated;
+grant execute on function public.set_role_availability(public.app_role,boolean,uuid) to service_role;

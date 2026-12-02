@@ -38,6 +38,9 @@ values
   ('10000000-0000-4000-8000-000000000001','Barbeiro A',true,true,40),
   ('10000000-0000-4000-8000-000000000002','Barbeiro B',true,true,40);
 
+insert into public.services(id,name,duration_minutes,price_cents,active)
+values ('40000000-0000-4000-8000-000000000001','Serviço Teste RLS',40,4000,true);
+
 insert into public.appointments(
   id,customer_id,barber_id,service_id,starts_at,ends_at,status,
   customer_name_snapshot,service_name_snapshot,price_cents_snapshot
@@ -48,7 +51,7 @@ select
   '10000000-0000-4000-8000-000000000001',
   s.id, now()+interval '1 day', now()+interval '1 day 40 minutes',
   'confirmed','Cliente A',s.name,s.price_cents
-from public.services s order by s.created_at limit 1;
+from public.services s where s.id='40000000-0000-4000-8000-000000000001';
 
 insert into public.appointments(
   id,customer_id,barber_id,service_id,starts_at,ends_at,status,

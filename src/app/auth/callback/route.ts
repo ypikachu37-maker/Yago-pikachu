@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
       .gt("expires_at", new Date().toISOString()).maybeSingle();
     if (invitationError) throw invitationError;
 
-    if (isInvitationEligible({ invitation, user })) {
+    if (invitation && isInvitationEligible({ invitation, user })) {
       let mayActivate = invitation.intended_role !== "administrator" && invitation.intended_role !== "owner";
 
       // The allowlisted first owner is the sole exception to owner-controlled

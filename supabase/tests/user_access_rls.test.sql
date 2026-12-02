@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(37);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -190,12 +190,34 @@ where id='10000000-0000-4000-8000-000000000008';
 reset role;
 select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),true,'proprietário AAL2 pode liberar e ativar administrador');
 
--- Administrators receive only the role defaults and owner-defined overrides.
+-- Owner-defined administrator permissions are applied atomically; staff roles cannot cross areas.
+set local role service_role;
+select public.set_user_permissions(
+  '10000000-0000-4000-8000-000000000008',
+  '10000000-0000-4000-8000-000000000005',
+  '{"reception.dashboard":false,"finance.dashboard.view":true}'::jsonb
+);
+select throws_ok(
+  'select public.set_user_permissions(''10000000-0000-4000-8000-000000000002'',''10000000-0000-4000-8000-000000000005'',''{"reception.queue.insert":true}''::jsonb)',
+  'P0001',
+  'Barbeiro só pode receber permissões da área barber.',
+  'proprietário não consegue conceder permissão da recepção a barbeiro'
+);
+select throws_ok(
+  'select public.set_user_permissions(''10000000-0000-4000-8000-000000000009'',''10000000-0000-4000-8000-000000000005'',''{"finance.dashboard.view":true}''::jsonb)',
+  'P0001',
+  'Recepção só pode receber permissões da área reception.',
+  'proprietário não consegue conceder permissão financeira à recepção'
+);
+reset role;
+
+-- Administrators receive only the owner-defined overrides and never owner-only access.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}',true);
-select ok(public.has_app_permission('reception.dashboard'),'administrador recebe acesso operacional padrão');
-select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode gerenciar permissões de equipe por padrão');
+select ok(not public.has_app_permission('reception.dashboard'),'override do proprietário pode retirar acesso operacional do administrador');
+select ok(public.has_app_permission('finance.dashboard.view'),'override do proprietário pode liberar financeiro ao administrador');
+select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode receber permissões exclusivas de gestão de equipe');
 select ok(not public.is_owner_aal2(),'administrador não recebe acesso exclusivo de proprietário');
 
 -- A customer cannot promote their own profile to administrator.

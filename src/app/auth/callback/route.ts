@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { expirePendingInvitations } from "@/lib/auth/invitations";
+import { expirePendingInvitations, removeUnacceptedInvitationIdentity } from "@/lib/auth/invitations";
 
 function safeNextPath(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return "/";
@@ -62,6 +62,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/entrar?aviso=aguardando_ativacao", origin));
     }
 
+    if (status === "expired" || status === "revoked" || status === "email_mismatch") {
+      await removeUnacceptedInvitationIdentity(admin, user.id);
+    }
     await admin.from("access_audit_logs").insert({
       target_user_id: user.id,
       action: "user.invitation.rejected",

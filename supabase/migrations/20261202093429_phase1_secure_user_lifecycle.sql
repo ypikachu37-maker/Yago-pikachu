@@ -673,7 +673,10 @@ begin
     end if;
 
     if v_entry.value = 'null'::jsonb then
-      delete from public.user_permissions
+      update public.user_permissions
+        set suspended_at = coalesce(suspended_at, now()),
+            updated_by = p_actor_id,
+            updated_at = now()
         where user_id = p_user_id and permission_key = v_entry.key;
       continue;
     end if;

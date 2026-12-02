@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(34);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -20,7 +20,8 @@ insert into auth.users (
   ('10000000-0000-4000-8000-000000000009','authenticated','authenticated','reception-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Recepção Teste"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000010','authenticated','authenticated','expired-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Expirado"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000011','authenticated','authenticated','revoked-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Revogado"}',now(),now(),false,false),
-  ('10000000-0000-4000-8000-000000000012','authenticated','authenticated','duplicate-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Duplicado"}',now(),now(),false,false);
+  ('10000000-0000-4000-8000-000000000012','authenticated','authenticated','duplicate-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Duplicado"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000013','authenticated','authenticated','missing-profile@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Perfil Ausente"}',now(),now(),false,false);
 
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 update public.profiles
@@ -50,7 +51,8 @@ where id in (
   '10000000-0000-4000-8000-000000000009',
   '10000000-0000-4000-8000-000000000010',
   '10000000-0000-4000-8000-000000000011',
-  '10000000-0000-4000-8000-000000000012'
+  '10000000-0000-4000-8000-000000000012',
+  '10000000-0000-4000-8000-000000000013'
 );
 insert into public.barbers(id,display_name,active,can_call_customers,commission_percent)
 values
@@ -224,6 +226,22 @@ select is(
   'customer',
   'falha no convite não altera parcialmente a função do perfil'
 );
+
+-- A failure after the invitation insert rolls back all database writes.
+set local role service_role;
+delete from public.profiles where id='10000000-0000-4000-8000-000000000013';
+select throws_ok(
+  'select public.register_user_invitation(''10000000-0000-4000-8000-000000000013'',''missing-profile@test.invalid'',''Perfil Ausente'',''barber''::public.app_role,''10000000-0000-4000-8000-000000000005'')',
+  'P0001',
+  'O perfil do Auth não foi criado; convite cancelado.',
+  'falha após inserir convite reverte a transação'
+);
+select is(
+  (select count(*)::int from public.user_invitations where auth_user_id='10000000-0000-4000-8000-000000000013'),
+  0,
+  'falha de registro não deixa convite órfão'
+);
+reset role;
 
 -- Expired and revoked invitations cannot activate accounts.
 reset role;

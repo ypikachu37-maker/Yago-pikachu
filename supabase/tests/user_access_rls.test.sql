@@ -135,8 +135,9 @@ select ok(public.is_owner_aal2(),'proprietário ativo com AAL2 recebe acesso pri
 
 -- Owner limit and owner-controlled administrator activation.
 select ok(
-  has_column_privilege('authenticated','public.profiles','is_active','UPDATE'),
-  'authenticated pode emitir UPDATE na coluna protegida, mas o RLS e o trigger decidem quem pode alterar'
+  not has_column_privilege('authenticated','public.profiles','is_active','UPDATE')
+  and not has_column_privilege('authenticated','public.role_availability','enabled','UPDATE'),
+  'colunas de função, status e disponibilidade só podem ser alteradas pelas APIs administrativas auditadas'
 );
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
@@ -173,10 +174,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}',true);
 select is((select enabled from public.role_availability where role='administrator'),false,'convites de administrador começam desabilitados');
-update public.role_availability set enabled=true where role='administrator';
+reset role;
+select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+select public.set_role_availability('administrator','true','10000000-0000-4000-8000-000000000005');
 update public.profiles set is_active=true,deactivated_at=null
 where id='10000000-0000-4000-8000-000000000008';
-reset role;
 select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),true,'proprietário AAL2 pode liberar e ativar administrador');
 
 -- Administrators receive only the role defaults and owner-defined overrides.
@@ -191,8 +193,8 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}',true);
 select throws_ok(
   'update public.profiles set role=''administrator'' where id=''10000000-0000-4000-8000-000000000003''',
-  'P0001',
-  'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
+  '42501',
+  'permission denied for table profiles',
   'cliente não consegue promover a própria conta a administrador'
 );
 select throws_ok(

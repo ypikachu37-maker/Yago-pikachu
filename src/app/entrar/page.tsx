@@ -7,6 +7,7 @@ export default function EntrarPage() {
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [sent, setSent] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -44,6 +45,20 @@ export default function EntrarPage() {
     } finally { setBusy(false); }
   }
 
+  async function requestPasswordReset() {
+    if (!email.trim()) { setMessage("Informe seu e-mail para receber o link de recuperação."); return; }
+    setBusy(true); setMessage("");
+    try {
+      const supabase = createClient();
+      const redirectTo = new URL("/auth/callback?next=/redefinir-senha", window.location.origin).toString();
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      if (error) throw error;
+      setMessage("Se existir uma conta com esse e-mail, enviaremos um link de recuperação. Confira também o spam.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível solicitar a recuperação.");
+    } finally { setBusy(false); }
+  }
+
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setMessage("");
@@ -75,6 +90,7 @@ export default function EntrarPage() {
           <button className="btn primary" type="submit" disabled={busy} style={{width:"100%"}}>{busy ? "AGUARDE..." : sent ? "CONFIRMAR CÓDIGO" : "ENVIAR CÓDIGO"}</button>
         </form>
         {message && <p className="notice" role="status">{message}</p>}
+        {!sent && <button className="btn secondary" style={{marginTop:12,width:"100%"}} type="button" disabled={busy} onClick={requestPasswordReset}>ESQUECI MINHA SENHA</button>}
         {sent && <button className="btn secondary" style={{marginTop:12}} onClick={()=>{setSent(false);setToken("");setMessage("");}}>ALTERAR E-MAIL</button>}
         <p className="notice">Nunca compartilhe seu código de acesso. O login Google depende da ativação do provedor no Supabase.</p>
       </div>

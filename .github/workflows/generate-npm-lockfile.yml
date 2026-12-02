@@ -79,9 +79,15 @@ jobs:
 
       - name: Generate the phase-one migration filename with Supabase CLI
         run: |
+          branch="feature/phase1-security-user-management"
           source_file="supabase/migrations/20261202120000_phase1_secure_user_lifecycle.sql"
-          existing="$(find supabase/migrations -maxdepth 1 -name '*_phase1_secure_user_lifecycle.sql' ! -name '20261202120000_phase1_secure_user_lifecycle.sql' -print -quit)"
-          if [ -f "$source_file" ] && [ -z "$existing" ]; then
+          git fetch origin "$branch"
+          remote_generated="$(git ls-tree -r --name-only "origin/$branch" | grep -E '^supabase/migrations/[0-9]+_phase1_secure_user_lifecycle\.sql$' | grep -v '20261202120000_phase1_secure_user_lifecycle.sql' | head -n 1 || true)"
+
+          if [ -n "$remote_generated" ]; then
+            git checkout "origin/$branch" -- supabase/migrations
+            echo "Using the already CLI-generated migration: $remote_generated"
+          elif [ -f "$source_file" ]; then
             supabase migration new phase1_secure_user_lifecycle
             generated="$(find supabase/migrations -maxdepth 1 -name '*_phase1_secure_user_lifecycle.sql' ! -name '20261202120000_phase1_secure_user_lifecycle.sql' -print -quit)"
             test -n "$generated"
@@ -91,9 +97,10 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add "$generated" "$source_file"
             git commit -m "chore(supabase): generate phase-one migration filename with CLI [skip ci]"
-            git push origin HEAD:feature/phase1-security-user-management
+            git push origin HEAD:"$branch"
           else
-            echo "The CLI-generated phase-one migration already exists."
+            echo "No migration template or generated migration was found."
+            exit 1
           fi
 
       - name: Verify local CLI command options

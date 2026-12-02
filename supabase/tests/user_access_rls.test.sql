@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(39);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -219,6 +219,22 @@ select ok(not public.has_app_permission('reception.dashboard'),'override do prop
 select ok(public.has_app_permission('finance.dashboard.view'),'override do proprietário pode liberar financeiro ao administrador');
 select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode receber permissões exclusivas de gestão de equipe');
 select ok(not public.is_owner_aal2(),'administrador não recebe acesso exclusivo de proprietário');
+
+-- Changing a role clears previous permission overrides so they cannot reappear after a later promotion.
+reset role;
+select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+set local role service_role;
+update public.profiles set role='barber' where id='10000000-0000-4000-8000-000000000008';
+reset role;
+select is(
+  (select count(*)::int from public.user_permissions where user_id='10000000-0000-4000-8000-000000000008'),
+  0,
+  'mudança de função remove permissões individuais antigas'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}',true);
+select ok(not public.has_app_permission('finance.dashboard.view'),'permissão financeira antiga não sobrevive à mudança para barbeiro');
 
 -- A customer cannot promote their own profile to administrator.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);

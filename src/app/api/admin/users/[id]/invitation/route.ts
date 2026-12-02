@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireOwnerAal2 } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { removeUnacceptedInvitationIdentity } from "@/lib/auth/invitations";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -20,28 +21,11 @@ export async function DELETE(_request: Request, context: Context) {
     if (error) throw error;
 
     if (authUserId) {
-      const { data: profile, error: profileError } = await admin.from("profiles").select("role").eq("id", authUserId).maybeSingle();
-      if (profileError) throw profileError;
-      if (profile?.role === "owner") {
-        const { error: demotionError } = await admin.from("profiles").update({
-          role: "customer", is_active: false, deactivated_at: new Date().toISOString(),
-        }).eq("id", authUserId);
-        if (demotionError) throw demotionError;
-      }
-      const { error: barberError } = await admin.from("barbers").delete().eq("id", authUserId);
-      if (barberError) throw barberError;
-      const { error: deleteError } = await admin.auth.admin.deleteUser(authUserId);
-      if (deleteError) {
-        await admin.auth.admin.updateUserById(authUserId, { ban_duration: "876000h" });
-        await admin.from("access_audit_logs").insert({
-          actor_id: user.id,
-          target_user_id: authUserId,
-          action: "user.invitation.revocation_cleanup_failed",
-          details: { invitation_id: id, error: deleteError.message },
-        });
+      const removed = await removeUnacceptedInvitationIdentity(admin, authUserId);
+      if (!removed) {
         return NextResponse.json({
           ok: true,
-          warning: "Convite cancelado e conta bloqueada, mas a identidade Auth não pôde ser removida.",
+          warning: "Convite cancelado. A identidade não aceita foi bloqueada, mas não pôde ser removida automaticamente.",
         }, { status: 202 });
       }
     }

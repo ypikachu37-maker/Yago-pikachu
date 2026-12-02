@@ -137,7 +137,9 @@ select ok(public.is_owner_aal2(),'proprietário ativo com AAL2 recebe acesso pri
 
 -- Owner limit and owner-controlled administrator activation.
 select ok(
-  not has_column_privilege('authenticated','public.profiles','is_active','UPDATE')
+  not has_column_privilege('authenticated','public.profiles','role','UPDATE')
+  and not has_column_privilege('authenticated','public.profiles','is_active','UPDATE')
+  and not has_column_privilege('authenticated','public.profiles','deactivated_at','UPDATE')
   and not has_column_privilege('authenticated','public.role_availability','enabled','UPDATE'),
   'colunas de função, status e disponibilidade só podem ser alteradas pelas APIs administrativas auditadas'
 );

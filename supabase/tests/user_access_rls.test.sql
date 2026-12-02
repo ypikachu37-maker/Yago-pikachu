@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(28);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -19,7 +19,8 @@ insert into auth.users (
   ('10000000-0000-4000-8000-000000000008','authenticated','authenticated','admin-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Administrador Teste"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000009','authenticated','authenticated','reception-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Recepção Teste"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000010','authenticated','authenticated','expired-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Expirado"}',now(),now(),false,false),
-  ('10000000-0000-4000-8000-000000000011','authenticated','authenticated','revoked-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Revogado"}',now(),now(),false,false);
+  ('10000000-0000-4000-8000-000000000011','authenticated','authenticated','revoked-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Revogado"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000012','authenticated','authenticated','duplicate-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Duplicado"}',now(),now(),false,false);
 
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 update public.profiles
@@ -48,7 +49,8 @@ where id in (
   '10000000-0000-4000-8000-000000000008',
   '10000000-0000-4000-8000-000000000009',
   '10000000-0000-4000-8000-000000000010',
-  '10000000-0000-4000-8000-000000000011'
+  '10000000-0000-4000-8000-000000000011',
+  '10000000-0000-4000-8000-000000000012'
 );
 insert into public.barbers(id,display_name,active,can_call_customers,commission_percent)
 values
@@ -58,7 +60,8 @@ values
 insert into public.user_invitations(id,email,intended_role,invited_by,auth_user_id,status,expires_at)
 values
   ('50000000-0000-4000-8000-000000000010','expired-invite@test.invalid','barber',null,'10000000-0000-4000-8000-000000000010','pending',now()-interval '1 day'),
-  ('50000000-0000-4000-8000-000000000011','revoked-invite@test.invalid','reception',null,'10000000-0000-4000-8000-000000000011','revoked',now()+interval '7 days');
+  ('50000000-0000-4000-8000-000000000011','revoked-invite@test.invalid','reception',null,'10000000-0000-4000-8000-000000000011','revoked',now()+interval '7 days'),
+  ('50000000-0000-4000-8000-000000000012','duplicate-invite@test.invalid','barber','10000000-0000-4000-8000-000000000005',null,'pending',now()+interval '7 days');
 
 insert into public.services(id,name,duration_minutes,price_cents,active)
 values ('40000000-0000-4000-8000-000000000001','Serviço Teste RLS',40,4000,true);
@@ -142,6 +145,18 @@ select throws_ok(
   'Limite máximo de dois proprietários ativos ou convidados atingido.',
   'PostgreSQL impede ativar um terceiro proprietário'
 );
+select throws_ok(
+  'delete from public.profiles where id=''10000000-0000-4000-8000-000000000005''',
+  'P0001',
+  'Contas de proprietário não podem ser excluídas; bloqueie o acesso se necessário.',
+  'PostgreSQL impede excluir uma conta de proprietário'
+);
+select throws_ok(
+  'update public.profiles set role=''administrator'' where id=''10000000-0000-4000-8000-000000000006''',
+  'P0001',
+  'A função de proprietário não pode ser rebaixada.',
+  'PostgreSQL impede rebaixar uma conta de proprietário'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
@@ -182,6 +197,19 @@ select throws_ok(
   '42501',
   'permission denied for table user_permissions',
   'usuário não consegue conceder permissões a si mesmo diretamente'
+);
+
+-- Invitation registration is atomic: duplicate email failure leaves the profile untouched.
+select throws_ok(
+  'select public.register_user_invitation(''10000000-0000-4000-8000-000000000012'',''duplicate-invite@test.invalid'',''Convite Duplicado'',''barber''::public.app_role,''10000000-0000-4000-8000-000000000005'')',
+  '23505',
+  null,
+  'registro de convite duplicado falha'
+);
+select is(
+  (select role::text from public.profiles where id='10000000-0000-4000-8000-000000000012'),
+  'customer',
+  'falha no convite não altera parcialmente a função do perfil'
 );
 
 -- Expired and revoked invitations cannot activate accounts.

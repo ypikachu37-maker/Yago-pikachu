@@ -537,3 +537,7 @@ using (
     where p.id = (select auth.uid()) and p.is_active
   )
 );
+
+-- Protected access fields are changed only by audited server-side APIs using service_role.
+revoke update (role, is_active, deactivated_at) on public.profiles from authenticated;
+revoke update (enabled) on public.role_availability from authenticated;

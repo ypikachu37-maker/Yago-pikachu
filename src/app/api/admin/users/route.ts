@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireOwnerAal2 } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rollbackInvitedIdentity } from "@/lib/auth/rollback-invited-identity.mjs";
 
 const allowedRoles = ["owner", "administrator", "barber", "reception"] as const;
 type StaffRole = (typeof allowedRoles)[number];
@@ -94,14 +95,11 @@ export async function POST(request: NextRequest) {
     // Auth and Postgres cannot share one transaction. If any DB step fails after
     // Auth invitation, remove every dependent row and delete the Auth identity.
     if (admin && createdAuthUserId) {
-      await admin.from("user_invitations").delete().eq("auth_user_id", createdAuthUserId);
-      await admin.from("barbers").delete().eq("id", createdAuthUserId);
-      await admin.from("profiles").delete().eq("id", createdAuthUserId);
-      const { error: rollbackError } = await admin.auth.admin.deleteUser(createdAuthUserId);
-      if (rollbackError) {
-        console.error("CRITICAL: invitation rollback could not delete Auth user", {
+      const rollbackFailures = await rollbackInvitedIdentity(admin, createdAuthUserId, { removeBarber: true });
+      if (rollbackFailures.length) {
+        console.error("CRITICAL: invitation rollback was incomplete", {
           userId: createdAuthUserId,
-          rollbackError: rollbackError.message,
+          rollbackFailures,
         });
       }
     }

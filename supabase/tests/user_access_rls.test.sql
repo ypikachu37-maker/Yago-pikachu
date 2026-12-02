@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(41);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -263,6 +263,17 @@ select is(
   (select role::text from public.profiles where id='10000000-0000-4000-8000-000000000012'),
   'customer',
   'falha no convite não altera parcialmente a função do perfil'
+);
+select throws_ok(
+  'select public.register_user_invitation(''10000000-0000-4000-8000-000000000012'',''duplicate-invite@test.invalid'',''Convite Duplicado'',''administrator''::public.app_role,''10000000-0000-4000-8000-000000000005'')',
+  'P0001',
+  'Esta função está desabilitada pelo proprietário.',
+  'administrador não pode ser convidado enquanto o proprietário não habilitar a função'
+);
+select is(
+  (select count(*)::int from public.user_invitations where auth_user_id='10000000-0000-4000-8000-000000000012'),
+  0,
+  'tentativa de convite de administrador desabilitado não cria convite'
 );
 
 -- A failure after the invitation insert rolls back all database writes.

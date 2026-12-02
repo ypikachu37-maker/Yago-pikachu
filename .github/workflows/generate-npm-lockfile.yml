@@ -1,5 +1,9 @@
 name: Generate and verify npm lockfile
 
+concurrency:
+  group: phase1-security-validation
+  cancel-in-progress: true
+
 on:
   push:
     branches:

@@ -64,6 +64,15 @@ export function UserAccountEditor({ userId, fullName, email, role, active }: Pro
     <button type="button" className="btn secondary" disabled={busy || (name.trim() === fullName && nextRole === role && enabled === active)} onClick={save}>
       {busy ? "SALVANDO..." : "SALVAR ALTERAÇÕES"}
     </button>
+    <div className="divider" />
+    <button type="button" className="btn secondary" disabled={busy} onClick={()=>setShowDelete(value=>!value)}>{showDelete ? "CANCELAR EXCLUSÃO" : "EXCLUIR CONTA PERMANENTEMENTE"}</button>
+    {showDelete ? <div className="stack notice">
+      <strong>Atenção: ação irreversível</strong>
+      <small>Contas com agendamentos, fila ou avaliações vinculadas não podem ser excluídas; bloqueie-as para preservar o histórico.</small>
+      <label>Digite EXCLUIR PERMANENTEMENTE<input value={confirmation} onChange={event=>setConfirmation(event.target.value)} /></label>
+      <label>Confirme o e-mail {email}<input type="email" value={deleteEmail} onChange={event=>setDeleteEmail(event.target.value)} /></label>
+      <button type="button" className="btn primary" disabled={busy || confirmation !== "EXCLUIR PERMANENTEMENTE" || deleteEmail.trim().toLowerCase() !== email.toLowerCase()} onClick={deleteAccount}>{busy ? "EXCLUINDO..." : "CONFIRMAR EXCLUSÃO DEFINITIVA"}</button>
+    </div> : null}
     {message ? <p className="notice" role="status">{message}</p> : null}
   </section>;
 }

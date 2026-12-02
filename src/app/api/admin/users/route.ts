@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     const email = String(body.email ?? "").trim().toLowerCase();
     const fullName = String(body.full_name ?? "").trim();
     const role = String(body.role ?? "") as StaffRole;
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
       return NextResponse.json({ error: "Informe nome, e-mail e função válidos." }, { status: 400 });
     }
 

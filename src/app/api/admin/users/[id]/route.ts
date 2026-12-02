@@ -17,11 +17,11 @@ export async function PATCH(request: NextRequest, context: Context) {
     const { data: target, error: targetError } = await admin.from("profiles")
       .select("id,full_name,role,is_active").eq("id", id).single();
     if (targetError) throw targetError;
-    if (!target || target.role === "owner" || target.role === "customer") {
+    if (!target || target.role === "customer") {
       return NextResponse.json({ error: "Esta conta não pode ser alterada por esta operação." }, { status: 409 });
     }
 
-    const changes: Record<string, unknown> = {};
+    if (target.role === "owner" && (Object.keys(input).some((key) => key !== "is_active") || typeof input.is_active !== "boolean")) {\n      return NextResponse.json({ error: "A conta de proprietário só permite alteração de status por outro proprietário com MFA." }, { status: 409 });\n    }\n\n    const changes: Record<string, unknown> = {};
     if (Object.hasOwn(input, "full_name")) {
       const name = String(input.full_name ?? "").trim();
       if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "Nome deve ter entre 2 e 120 caracteres." }, { status: 400 });
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       const { error } = await admin.from("profiles").update(changes).eq("id", id);
       if (error) throw error;
     }
-    if (typeof changes.full_name === "string" || typeof changes.role === "string") {
+    if (target.role !== "owner" && (typeof changes.full_name === "string" || typeof changes.role === "string")) {
       const name = String(changes.full_name ?? target.full_name);
       const role = String(changes.role ?? target.role);
       if (role === "barber") {
@@ -71,7 +71,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       }
     }
     const { error: auditError } = await admin.from("access_audit_logs").insert({
-      actor_id: actor.id, target_user_id: id, action: "user.profile.updated",
+      actor_id: actor.id, target_user_id: id, action: target.role === "owner" ? "owner.status.updated" : "user.profile.updated",
       details: { before: { full_name: target.full_name, role: target.role, is_active: target.is_active }, changes },
     });
     if (auditError) throw auditError;

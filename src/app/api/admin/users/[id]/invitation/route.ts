@@ -20,6 +20,14 @@ export async function DELETE(_request: Request, context: Context) {
     if (error) throw error;
 
     if (authUserId) {
+      const { data: profile, error: profileError } = await admin.from("profiles").select("role").eq("id", authUserId).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile?.role === "owner") {
+        const { error: demotionError } = await admin.from("profiles").update({
+          role: "customer", is_active: false, deactivated_at: new Date().toISOString(),
+        }).eq("id", authUserId);
+        if (demotionError) throw demotionError;
+      }
       const { error: barberError } = await admin.from("barbers").delete().eq("id", authUserId);
       if (barberError) throw barberError;
       const { error: deleteError } = await admin.auth.admin.deleteUser(authUserId);

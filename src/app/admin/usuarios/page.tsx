@@ -52,7 +52,7 @@ export default async function UserManagementPage() {
           <strong>{u.full_name}</strong><p>{emails.get(u.id) || "E-mail não localizado"}</p>
           <p>Função: {u.role} · Status: {u.is_active ? "Ativa" : "Bloqueada / aguardando ativação"}</p>
           <small>Criada em {new Date(u.created_at).toLocaleString("pt-BR")} · Último acesso: {u.last_seen_at ? new Date(u.last_seen_at).toLocaleString("pt-BR") : "Não registrado"}</small>
-          <UserAccountEditor userId={u.id} fullName={u.full_name} email={emails.get(u.id) || ""} role={u.role} active={u.is_active} />
+          <UserAccountEditor userId={u.id} fullName={u.full_name} role={u.role} active={u.is_active} />
           <UserPermissionsEditor userId={u.id} role={u.role} active={u.is_active} />
         </article>)}
       </section>

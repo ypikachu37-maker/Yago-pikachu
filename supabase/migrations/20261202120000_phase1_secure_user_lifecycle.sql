@@ -49,7 +49,6 @@ begin
     select count(*) into v_active_others
       from public.profiles p
       where p.role = 'owner'::public.app_role
-        and p.is_active
         and (tg_op <> 'UPDATE' or p.id <> new.id);
 
     select count(*) into v_pending_others
@@ -100,7 +99,7 @@ begin
 
     select count(*) into v_active_owners
       from public.profiles p
-      where p.role = 'owner'::public.app_role and p.is_active;
+      where p.role = 'owner'::public.app_role;
 
     select count(*) into v_pending_others
       from public.user_invitations i

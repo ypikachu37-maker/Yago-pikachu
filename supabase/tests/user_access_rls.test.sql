@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(29);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -56,6 +56,8 @@ insert into public.barbers(id,display_name,active,can_call_customers,commission_
 values
   ('10000000-0000-4000-8000-000000000001','Barbeiro A',true,true,40),
   ('10000000-0000-4000-8000-000000000002','Barbeiro B',true,true,40);
+insert into public.user_permissions(user_id,permission_key,enabled)
+values ('10000000-0000-4000-8000-000000000001','barber.history.view',true);
 
 insert into public.user_invitations(id,email,intended_role,invited_by,auth_user_id,status,expires_at)
 values
@@ -122,6 +124,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}',true);
 select is((select count(*)::int from public.appointments),0,'barbeiro bloqueado não lê agendamentos');
 select ok(not public.has_app_permission('barber.schedule.view'),'barbeiro bloqueado perde permissões no PostgreSQL');
+select is((select count(*)::int from public.user_permissions),0,'usuário bloqueado não consulta suas permissões individuais');
 
 -- Owner access requires both an active owner profile and AAL2.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);

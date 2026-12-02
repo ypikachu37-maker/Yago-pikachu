@@ -111,6 +111,14 @@ jobs:
       - name: Run PostgreSQL RLS and permission tests
         run: supabase test db
 
+      - name: Verify Supabase Auth blocks banned users
+        run: |
+          eval "$(supabase status -o env)"
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+          npm run test:auth-ban
+
       - name: Install PostgreSQL client for local concurrency test
         run: |
           sudo apt-get update

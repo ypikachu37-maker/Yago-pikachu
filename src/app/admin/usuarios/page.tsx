@@ -6,6 +6,7 @@ import { InviteUserForm } from "./invite-user-form";
 import { UserPermissionsEditor } from "./user-permissions-editor";
 import { UserAccountEditor } from "./user-account-editor";
 import { InvitationList } from "./invitation-list";
+import { AdministratorAvailability } from "./administrator-availability";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +14,16 @@ export default async function UserManagementPage() {
   await requireOwnerAal2();
   const admin = createAdminClient();
   await expirePendingInvitations(admin);
-  const [{ data: profiles, error }, { data: authUsers, error: authError }, { data: invitations, error: invitationError }] = await Promise.all([
+  const [{ data: profiles, error }, { data: authUsers, error: authError }, { data: invitations, error: invitationError }, { data: availability, error: availabilityError }] = await Promise.all([
     admin.from("profiles").select("id,full_name,role,is_active,created_at,last_seen_at").order("created_at", { ascending: false }),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     admin.from("user_invitations").select("id,email,intended_role,status,expires_at,created_at,invited_by").order("created_at", { ascending: false }).limit(100),
+    admin.from("role_availability").select("enabled").eq("role", "administrator").maybeSingle(),
   ]);
   if (error) throw new Error(error.message);
   if (authError) throw new Error(authError.message);
   if (invitationError) throw new Error(invitationError.message);
+  if (availabilityError) throw new Error(availabilityError.message);
   const emails = new Map(authUsers.users.map((u) => [u.id, u.email ?? ""]));
   const users = profiles ?? [];
   const owners = users.filter((u) => u.role === "owner" && u.is_active).length;
@@ -41,6 +44,7 @@ export default async function UserManagementPage() {
         <article className="panel"><div className="eyebrow">Proprietários ativos</div><h2>{owners} / 2</h2></article>
         <article className="panel"><div className="eyebrow">Contas cadastradas</div><h2>{users.length}</h2></article>
       </div>
+      <AdministratorAvailability initialEnabled={availability?.enabled ?? false} />
       <InviteUserForm />
       <section className="panel">
         <div className="eyebrow">Contas existentes</div><h2>Usuários</h2>

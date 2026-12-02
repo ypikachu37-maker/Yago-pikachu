@@ -60,6 +60,16 @@ create table if not exists public.role_availability (
   updated_by uuid references public.profiles(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+insert into public.role_permissions(role,permission_key,enabled)
+select 'reception'::public.app_role, permission_key, true from public.permission_catalog where area='reception'
+on conflict(role,permission_key) do update set enabled=excluded.enabled;
+insert into public.role_permissions(role,permission_key,enabled)
+select 'barber'::public.app_role, permission_key, true from public.permission_catalog where area='barber'
+on conflict(role,permission_key) do update set enabled=excluded.enabled;
+insert into public.role_permissions(role,permission_key,enabled)
+select 'administrator'::public.app_role, permission_key, true from public.permission_catalog
+on conflict(role,permission_key) do update set enabled=excluded.enabled;
+
 insert into public.role_availability(role,enabled) values
  ('owner',true),('administrator',false),('barber',true),('reception',true),('customer',true)
 on conflict(role) do nothing;
@@ -156,7 +166,7 @@ begin
   if (new.role is distinct from old.role
       or new.is_active is distinct from old.is_active
       or new.deactivated_at is distinct from old.deactivated_at)
-     and coalesce((select auth.role()),'') <> 'service_role'
+     and coalesce((select auth.jwt()->>'role'),'') <> 'service_role'
      and not public.is_owner_aal2() then
     raise exception 'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.';
   end if;

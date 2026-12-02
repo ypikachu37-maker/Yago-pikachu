@@ -42,7 +42,8 @@ begin
     end if;
   end if;
 
-  if new.role = 'owner'::public.app_role and new.is_active then
+  if new.role = 'owner'::public.app_role and new.is_active
+     and (tg_op <> 'UPDATE' or old.role is distinct from new.role or not old.is_active) then
     perform public.lock_owner_capacity();
 
     select count(*) into v_active_others

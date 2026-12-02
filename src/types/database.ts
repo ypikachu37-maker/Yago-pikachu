@@ -343,6 +343,10 @@ export type Database = {
         Args: { p_invitation_id: string; p_actor_id: string }
         Returns: string
       }
+      set_user_permissions: {
+        Args: { p_user_id: string; p_actor_id: string; p_permissions: Json }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "customer" | "barber" | "reception" | "owner" | "administrator"

@@ -31,6 +31,7 @@ try {
 
   const { data: signInData, error: signInError } = await anonymous.auth.signInWithPassword({ email, password });
   assert.ok(signInError, "a banned identity must not obtain a password session");
+  assert.match(signInError.message, /ban/i, "Auth should reject the sign-in specifically because the identity is banned");
   assert.equal(signInData.session, null, "a banned identity must not receive a session");
 
   console.log("PASS: Supabase Auth rejects password sign-in for a banned local test identity.");

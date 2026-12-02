@@ -73,6 +73,25 @@ jobs:
         with:
           version: 3.5.0
 
+      - name: Generate the phase-one migration filename with Supabase CLI
+        run: |
+          source_file="supabase/migrations/20261202120000_phase1_secure_user_lifecycle.sql"
+          existing="$(find supabase/migrations -maxdepth 1 -name '*_phase1_secure_user_lifecycle.sql' ! -name '20261202120000_phase1_secure_user_lifecycle.sql' -print -quit)"
+          if [ -f "$source_file" ] && [ -z "$existing" ]; then
+            supabase migration new phase1_secure_user_lifecycle
+            generated="$(find supabase/migrations -maxdepth 1 -name '*_phase1_secure_user_lifecycle.sql' ! -name '20261202120000_phase1_secure_user_lifecycle.sql' -print -quit)"
+            test -n "$generated"
+            cp "$source_file" "$generated"
+            rm "$source_file"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$generated" "$source_file"
+            git commit -m "chore(supabase): generate phase-one migration filename with CLI [skip ci]"
+            git push origin HEAD:feature/phase1-security-user-management
+          else
+            echo "The CLI-generated phase-one migration already exists."
+          fi
+
       - name: Verify local CLI command options
         run: |
           supabase start --help

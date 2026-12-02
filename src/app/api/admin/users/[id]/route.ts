@@ -161,94 +161,27 @@ export async function PATCH(request: NextRequest, context: Context) {
   }
 }
 
-export async function DELETE(request: NextRequest, context: Context) {
-  let admin: ReturnType<typeof createAdminClient> | undefined;
-  let barberSnapshot: Record<string, unknown> | null = null;
-  let barberWasRemoved = false;
-  let actorId: string | undefined;
-  let targetId: string | undefined;
+export async function DELETE(_request: NextRequest, context: Context) {
+  let actorId: string | null = null;
   try {
-    const { user: actor } = await requireOwnerAal2();
-    actorId = actor.id;
+    const { user } = await requireOwnerAal2();
+    actorId = user.id;
     const { id } = await context.params;
-    targetId = id;
-    if (id === actor.id) return NextResponse.json({ error: "Você não pode excluir sua própria conta." }, { status: 409 });
-
-    const body: unknown = await request.json();
-    if (!body || typeof body !== "object" ||
-        (body as Record<string, unknown>).confirmation !== "EXCLUIR PERMANENTEMENTE" ||
-        typeof (body as Record<string, unknown>).email !== "string") {
-      return NextResponse.json({ error: "Confirmação inválida. Digite a frase exigida e o e-mail da conta." }, { status: 400 });
-    }
-
-    admin = createAdminClient();
-    const { data: target, error: targetError } = await admin.from("profiles")
-      .select("id,full_name,role,is_active").eq("id", id).single();
-    if (targetError) throw targetError;
-    if (!target || target.role === "owner") {
-      return NextResponse.json({ error: "Contas de proprietário não podem ser excluídas permanentemente." }, { status: 409 });
-    }
-
-    const { data: authResult, error: authLookupError } = await admin.auth.admin.getUserById(id);
-    if (authLookupError) throw authLookupError;
-    const targetEmail = authResult.user?.email?.toLowerCase() ?? "";
-    if (!targetEmail || targetEmail !== String((body as Record<string, unknown>).email).trim().toLowerCase()) {
-      return NextResponse.json({ error: "O e-mail informado não corresponde à conta selecionada." }, { status: 409 });
-    }
-
-    const [appointments, queue, reviews] = await Promise.all([
-      admin.from("appointments").select("id", { count: "exact", head: true })
-        .or(`customer_id.eq.${id},barber_id.eq.${id}`),
-      admin.from("queue_entries").select("id", { count: "exact", head: true })
-        .or(`customer_id.eq.${id},barber_id.eq.${id}`),
-      admin.from("reviews").select("id", { count: "exact", head: true }).eq("customer_id", id),
-    ]);
-    if (appointments.error) throw appointments.error;
-    if (queue.error) throw queue.error;
-    if (reviews.error) throw reviews.error;
-    if ((appointments.count ?? 0) > 0 || (queue.count ?? 0) > 0 || (reviews.count ?? 0) > 0) {
-      return NextResponse.json({
-        error: "Esta conta possui histórico operacional. Para preservar agendamentos, fila e avaliações, bloqueie a conta em vez de excluí-la.",
-        references: { appointments: appointments.count ?? 0, queue: queue.count ?? 0, reviews: reviews.count ?? 0 },
-      }, { status: 409 });
-    }
-
-    if (target.role === "barber") {
-      const { data: barber, error: barberReadError } = await admin.from("barbers").select("*").eq("id", id).maybeSingle();
-      if (barberReadError) throw barberReadError;
-      barberSnapshot = barber as Record<string, unknown> | null;
-      if (barberSnapshot) {
-        const { error } = await admin.from("barbers").delete().eq("id", id);
-        if (error) throw error;
-        barberWasRemoved = true;
-      }
-    }
-
-    const { error: auditError } = await admin.from("access_audit_logs").insert({
-      actor_id: actor.id,
-      target_user_id: id,
-      action: "user.deletion.authorized",
-      details: { email: targetEmail, full_name: target.full_name, role: target.role, was_active: target.is_active },
+    await createAdminClient().from("access_audit_logs").insert({
+      actor_id: actorId, target_user_id: id,
+      action: "user.deletion.blocked_by_phase1_policy",
+      details: { reason: "Existing accounts are preserved; use account deactivation instead." },
     });
-    if (auditError) throw auditError;
-
-    const { error: deleteError } = await admin.auth.admin.deleteUser(id);
-    if (deleteError) throw deleteError;
-
-    return NextResponse.json({ ok: true, message: "Conta excluída permanentemente. Registros operacionais não foram apagados." });
+    return NextResponse.json({
+      error: "A exclusão de usuários está desabilitada nesta fase para preservar todas as contas. Utilize o bloqueio de acesso.",
+    }, { status: 409 });
   } catch (error) {
-    if (admin && barberWasRemoved && barberSnapshot) {
-      const { error: restoreError } = await admin.from("barbers").upsert(barberSnapshot);
-      if (restoreError) console.error("CRITICAL: failed to restore barber record after deletion error", { targetId, message: restoreError.message });
-    }
-    if (admin && actorId && targetId) {
-      await admin.from("access_audit_logs").insert({
-        actor_id: actorId,
-        target_user_id: targetId,
-        action: "user.deletion.failed",
-        details: { error: error instanceof Error ? error.message : "unknown" },
+    try {
+      await createAdminClient().from("access_audit_logs").insert({
+        actor_id: actorId, action: "access.denied.user_deletion",
+        details: { route: "/api/admin/users/[id]", error: error instanceof Error ? error.message : "unknown" },
       });
-    }
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao excluir conta." }, { status: 500 });
+    } catch (auditError) { console.error("Could not record user deletion denial", auditError); }
+    return NextResponse.json({ error: "Operação não autorizada." }, { status: 403 });
   }
 }

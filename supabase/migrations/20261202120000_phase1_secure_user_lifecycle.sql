@@ -168,6 +168,11 @@ begin
     end if;
   elsif p_invited_by is null then
     raise exception 'Convites de equipe exigem um proprietário responsável.';
+  elsif not exists (
+    select 1 from public.profiles p
+    where p.id = p_invited_by and p.role = 'owner'::public.app_role and p.is_active
+  ) then
+    raise exception 'Somente proprietário ativo pode enviar convites de equipe.';
   end if;
 
   insert into public.user_invitations(email, intended_role, invited_by, auth_user_id, status)

@@ -5,6 +5,58 @@ import { createAdminClient } from "@/lib/supabase/admin";
 type AdminClient = ReturnType<typeof createAdminClient>;
 type StaffRole = Exclude<Database["public"]["Enums"]["app_role"], "customer">;
 
+export async function removeUnacceptedInvitationIdentity(admin: AdminClient, userId: string) {
+  const { data: invitation, error: invitationError } = await admin.from("user_invitations")
+    .select("id,status").eq("auth_user_id", userId).in("status", ["expired", "revoked"]).maybeSingle();
+  if (invitationError) throw invitationError;
+  if (!invitation) return false;
+
+  const { data: profile, error: profileReadError } = await admin.from("profiles")
+    .select("role").eq("id", userId).maybeSingle();
+  if (profileReadError) {
+    console.error("Could not inspect profile for unaccepted invitation cleanup", { userId, message: profileReadError.message });
+    await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+    return false;
+  }
+
+  if (profile?.role === "owner") {
+    const { error: demotionError } = await admin.from("profiles").update({
+      role: "customer", is_active: false, deactivated_at: new Date().toISOString(),
+    }).eq("id", userId);
+    if (demotionError) {
+      await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+      await admin.from("access_audit_logs").insert({
+        target_user_id: userId,
+        action: "user.invitation.cleanup_failed",
+        details: { invitation_id: invitation.id, error: demotionError.message },
+      });
+      console.error("Unaccepted owner invitation could not be neutralized", { userId, message: demotionError.message });
+      return false;
+    }
+  }
+
+  const { error: barberError } = await admin.from("barbers").delete().eq("id", userId);
+  if (barberError) {
+    console.error("Unaccepted invitation cleanup could not remove barber row", { userId, message: barberError.message });
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) {
+    await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+    await admin.from("profiles").update({ is_active: false, deactivated_at: new Date().toISOString() }).eq("id", userId);
+    await admin.from("access_audit_logs").insert({
+      target_user_id: userId,
+      action: "user.invitation.cleanup_failed",
+      details: { invitation_id: invitation.id, error: deleteError.message },
+    });
+    console.error("CRITICAL: unaccepted invitation identity could not be removed and was disabled", {
+      userId, message: deleteError.message,
+    });
+    return false;
+  }
+  return true;
+}
+
 export async function expirePendingInvitations(admin: AdminClient) {
   const { data, error } = await admin.rpc("expire_pending_user_invitations");
   if (error) throw error;
@@ -12,40 +64,8 @@ export async function expirePendingInvitations(admin: AdminClient) {
   const expiredIds: string[] = [];
   for (const invitation of data ?? []) {
     if (!invitation.auth_user_id) continue;
-    const userId = invitation.auth_user_id;
-    expiredIds.push(userId);
-
-    const { data: profile, error: profileReadError } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
-    if (profileReadError) throw profileReadError;
-    if (profile?.role === "owner") {
-      const { error: demotionError } = await admin.from("profiles").update({
-        role: "customer", is_active: false, deactivated_at: new Date().toISOString(),
-      }).eq("id", userId);
-      if (demotionError) {
-        console.error("Expired unaccepted owner invitation could not be neutralized", { userId, message: demotionError.message });
-        await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
-        continue;
-      }
-    }
-
-    const { error: barberError } = await admin.from("barbers").delete().eq("id", userId);
-    if (barberError) {
-      console.error("Invitation expiry could not remove inactive barber row", { userId, message: barberError.message });
-    }
-
-    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-    if (deleteError) {
-      await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
-      await admin.from("profiles").update({ is_active: false, deactivated_at: new Date().toISOString() }).eq("id", userId);
-      await admin.from("access_audit_logs").insert({
-        target_user_id: userId,
-        action: "user.invitation.expiry_cleanup_failed",
-        details: { invitation_id: invitation.invitation_id, error: deleteError.message },
-      });
-      console.error("CRITICAL: expired invitation identity could not be removed and was disabled", {
-        userId, message: deleteError.message,
-      });
-    }
+    expiredIds.push(invitation.auth_user_id);
+    await removeUnacceptedInvitationIdentity(admin, invitation.auth_user_id);
   }
   return expiredIds;
 }

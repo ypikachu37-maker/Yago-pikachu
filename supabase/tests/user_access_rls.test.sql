@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(48);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -221,16 +221,39 @@ select ok(public.has_app_permission('finance.dashboard.view'),'override do propr
 select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode receber permissões exclusivas de gestão de equipe');
 select ok(not public.is_owner_aal2(),'administrador não recebe acesso exclusivo de proprietário');
 
--- Changing a role clears previous permission overrides so they cannot reappear after a later promotion.
+-- Resetting an override suspends it without deleting its audit/history row.
+reset role;
+set local role service_role;
+select public.set_user_permissions(
+  '10000000-0000-4000-8000-000000000008',
+  '10000000-0000-4000-8000-000000000005',
+  '{"reception.dashboard":null}'::jsonb
+);
+reset role;
+select is(
+  (select count(*)::int from public.user_permissions
+   where user_id='10000000-0000-4000-8000-000000000008'
+     and permission_key='reception.dashboard' and suspended_at is not null),
+  1,
+  'restaurar permissão herdada suspende o override e preserva o registro'
+);
+
+-- Changing a role suspends previous permission overrides without deleting records.
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 set local role service_role;
 update public.profiles set role='barber' where id='10000000-0000-4000-8000-000000000008';
 reset role;
 select is(
-  (select count(*)::int from public.user_permissions where user_id='10000000-0000-4000-8000-000000000008'),
+  (select count(*)::int from public.user_permissions
+   where user_id='10000000-0000-4000-8000-000000000008' and suspended_at is null),
   0,
-  'mudança de função remove permissões individuais antigas'
+  'mudança de função suspende todas as permissões individuais antigas'
+);
+select is(
+  (select count(*)::int from public.user_permissions where user_id='10000000-0000-4000-8000-000000000008'),
+  2,
+  'mudança de função preserva os registros históricos de permissões'
 );
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);

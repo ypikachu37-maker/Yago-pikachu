@@ -14,14 +14,10 @@ export default async function AdministratorPage() {
       <section className="page">
         <div className="eyebrow">Painel do administrador</div>
         <h1>Operação <span className="gold">da barbearia</span></h1>
-        <p className="lead">Acesse somente os recursos liberados pelo proprietário para sua conta.</p>
+        <p className="lead">Esta conta só poderá acessar os módulos que o proprietário liberar individualmente.</p>
         <div className="panel stack">
-          <h2>Permissões da conta</h2>
-          <p className="notice">Os dados financeiros e a gestão de proprietários permanecem protegidos. Os módulos operacionais serão exibidos conforme as permissões efetivamente concedidas.</p>
-          <div className="actions">
-            <Link className="btn secondary" href="/recepcao/chegada">CHECK-IN DA RECEPÇÃO</Link>
-            <Link className="btn secondary" href="/admin/configuracoes">CONFIGURAÇÕES</Link>
-          </div>
+          <h2>Acesso controlado</h2>
+          <p className="notice">O painel está protegido por autenticação e validação da função no servidor. Os módulos de operação e gestão serão conectados às permissões do banco antes de serem liberados.</p>
         </div>
       </section>
     </main>

@@ -1,7 +1,7 @@
 name: Phase 1 security and authentication validation
 
 concurrency:
-  group: phase1-security-validation
+  group: phase1-security-validation-v2
   cancel-in-progress: true
 
 on:

@@ -1,0 +1,74 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { requireOwnerAal2 } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const allowedRoles = ["owner", "administrator", "barber", "reception"] as const;
+type StaffRole = (typeof allowedRoles)[number];
+
+export async function POST(request: NextRequest) {
+  try {
+    const { user } = await requireOwnerAal2();
+    const body = await request.json();
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const fullName = String(body.full_name ?? "").trim();
+    const role = String(body.role ?? "") as StaffRole;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
+      return NextResponse.json({ error: "Informe nome, e-mail e função válidos." }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    const { data: availability, error: availabilityError } = await admin
+      .from("role_availability").select("enabled").eq("role", role).single();
+    if (availabilityError) throw availabilityError;
+    if (role !== "owner" && !availability.enabled) {
+      return NextResponse.json({ error: "Esta função está desabilitada pelo proprietário." }, { status: 403 });
+    }
+    if (role === "owner") {
+      const [{ count: activeOwners }, { count: pendingOwners }] = await Promise.all([
+        admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "owner").eq("is_active", true),
+        admin.from("user_invitations").select("id", { count: "exact", head: true }).eq("intended_role", "owner").eq("status", "pending").gt("expires_at", new Date().toISOString()),
+      ]);
+      if ((activeOwners ?? 0) + (pendingOwners ?? 0) >= 2) {
+        return NextResponse.json({ error: "O limite de dois proprietários, incluindo convites pendentes, foi atingido." }, { status: 409 });
+      }
+    }
+
+    const origin = new URL(request.url).origin;
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo: origin + "/auth/callback?next=/admin",
+      data: { full_name: fullName },
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error("O provedor não retornou o usuário convidado.");
+
+    const { error: profileError } = await admin.from("profiles").update({
+      full_name: fullName, role, is_active: false, deactivated_at: null,
+    }).eq("id", data.user.id);
+    if (profileError) throw profileError;
+
+    if (role === "barber") {
+      const { error: barberError } = await admin.from("barbers").upsert({
+        id: data.user.id, display_name: fullName, active: false,
+        can_call_customers: false, commission_percent: 0,
+      });
+      if (barberError) throw barberError;
+    }
+
+    const { error: inviteError } = await admin.from("user_invitations").insert({
+      email, intended_role: role, invited_by: user.id, auth_user_id: data.user.id, status: "pending",
+    });
+    if (inviteError) throw inviteError;
+
+    const { error: auditError } = await admin.from("access_audit_logs").insert({
+      actor_id: user.id, target_user_id: data.user.id, action: "user.invited",
+      details: { email, role },
+    });
+    if (auditError) throw auditError;
+
+    return NextResponse.json({ ok: true, message: "Convite enviado. A conta será ativada após a confirmação pelo titular." }, { status: 202 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não foi possível criar o convite.";
+    const missingConfig = message.includes("SUPABASE_SERVICE_ROLE_KEY");
+    return NextResponse.json({ error: missingConfig ? "Configure SUPABASE_SERVICE_ROLE_KEY no ambiente de servidor da Vercel." : message }, { status: missingConfig ? 503 : 500 });
+  }
+}

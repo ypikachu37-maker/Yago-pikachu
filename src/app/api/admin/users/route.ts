@@ -5,7 +5,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const allowedRoles = ["owner", "administrator", "barber", "reception"] as const;
 type StaffRole = (typeof allowedRoles)[number];
 
-export async function GET() {\n  try {\n    await requireOwnerAal2();\n    const admin = createAdminClient();\n    const [{ data: profiles, error }, { data: authUsers }] = await Promise.all([\n      admin.from("profiles").select("id,full_name,role,is_active,created_at,last_seen_at").order("created_at", { ascending: false }),\n      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),\n    ]);\n    if (error) throw error;\n    const emails = new Map(authUsers.users.map((u) => [u.id, u.email ?? ""]));\n    return NextResponse.json({ users: (profiles ?? []).map((p) => ({ ...p, email: emails.get(p.id) ?? "" })) });\n  } catch (error) {\n    return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao consultar usuários." }, { status: 403 });\n  }\n}\n\nexport async function POST(request: NextRequest) {
+export async function GET() {
+  try {
+    await requireOwnerAal2();
+    const admin = createAdminClient();
+    const [{ data: profiles, error }, { data: authUsers }] = await Promise.all([
+      admin.from("profiles").select("id,full_name,role,is_active,created_at,last_seen_at").order("created_at", { ascending: false }),
+      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    ]);
+    if (error) throw error;
+    const emails = new Map(authUsers.users.map((u) => [u.id, u.email ?? ""]));
+    return NextResponse.json({ users: (profiles ?? []).map((p) => ({ ...p, email: emails.get(p.id) ?? "" })) });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao consultar usuários." }, { status: 403 });
+  }
+}
+
+export async function POST(request: NextRequest) {
   try {
     const { user } = await requireOwnerAal2();
     const body = await request.json();

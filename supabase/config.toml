@@ -31,7 +31,7 @@ api_url = "http://127.0.0.1"
 enabled = true
 port = 54324
 smtp_port = 54325
-pop3_port = 54326
+pop3_port = 54327
 
 [storage]
 enabled = true

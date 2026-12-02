@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(12);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -13,7 +13,10 @@ insert into auth.users (
   ('10000000-0000-4000-8000-000000000002','authenticated','authenticated','barber-b@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Barbeiro B"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','customer-a@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Cliente A"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000004','authenticated','authenticated','customer-b@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Cliente B"}',now(),now(),false,false),
-  ('10000000-0000-4000-8000-000000000005','authenticated','authenticated','owner-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Teste"}',now(),now(),false,false);
+  ('10000000-0000-4000-8000-000000000005','authenticated','authenticated','owner-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Teste"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000006','authenticated','authenticated','owner-two@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Dois"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000007','authenticated','authenticated','owner-three@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Três"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000008','authenticated','authenticated','admin-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Administrador Teste"}',now(),now(),false,false);
 
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 update public.profiles
@@ -21,6 +24,9 @@ set role = case id
   when '10000000-0000-4000-8000-000000000001' then 'barber'::public.app_role
   when '10000000-0000-4000-8000-000000000002' then 'barber'::public.app_role
   when '10000000-0000-4000-8000-000000000005' then 'owner'::public.app_role
+  when '10000000-0000-4000-8000-000000000006' then 'owner'::public.app_role
+  when '10000000-0000-4000-8000-000000000007' then 'owner'::public.app_role
+  when '10000000-0000-4000-8000-000000000008' then 'administrator'::public.app_role
   else 'customer'::public.app_role
 end,
 is_active = true,
@@ -30,8 +36,13 @@ where id in (
   '10000000-0000-4000-8000-000000000002',
   '10000000-0000-4000-8000-000000000003',
   '10000000-0000-4000-8000-000000000004',
-  '10000000-0000-4000-8000-000000000005'
+  '10000000-0000-4000-8000-000000000005',
+  '10000000-0000-4000-8000-000000000006',
+  '10000000-0000-4000-8000-000000000007',
+  '10000000-0000-4000-8000-000000000008'
 );
+update public.profiles set is_active=false,deactivated_at=now()
+where id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008');
 
 insert into public.barbers(id,display_name,active,can_call_customers,commission_percent)
 values
@@ -97,6 +108,36 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select ok(not public.is_owner_aal2(),'proprietário sem AAL2 não recebe acesso privilegiado');
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}',true);
 select ok(public.is_owner_aal2(),'proprietário ativo com AAL2 recebe acesso privilegiado');
+
+-- Owner limit and owner-controlled administrator activation.
+reset role;
+select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+update public.profiles set role='owner',is_active=true,deactivated_at=null
+where id='10000000-0000-4000-8000-000000000006';
+select throws_ok(
+  $update public.profiles set role='owner',is_active=true,deactivated_at=null where id='10000000-0000-4000-8000-000000000007'$,
+  'P0001',
+  'Limite máximo de dois proprietários ativos atingido.',
+  'PostgreSQL impede ativar um terceiro proprietário'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}',true);
+update public.profiles set is_active=true,deactivated_at=null
+where id='10000000-0000-4000-8000-000000000008';
+reset role;
+select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),false,'administrador inativo não consegue ativar a própria conta');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}',true);
+select is((select enabled from public.role_availability where role='administrator'),false,'convites de administrador começam desabilitados');
+update public.role_availability set enabled=true where role='administrator';
+update public.profiles set is_active=true,deactivated_at=null
+where id='10000000-0000-4000-8000-000000000008';
+reset role;
+select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),true,'proprietário AAL2 pode liberar e ativar administrador');
 
 select * from finish();
 rollback;

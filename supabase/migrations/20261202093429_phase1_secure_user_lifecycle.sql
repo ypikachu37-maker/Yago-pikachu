@@ -714,7 +714,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_suspended text[];
 begin
@@ -740,7 +740,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists profiles_clear_user_permissions_on_role_change on public.profiles;
 drop trigger if exists profiles_suspend_user_permissions_on_role_change on public.profiles;

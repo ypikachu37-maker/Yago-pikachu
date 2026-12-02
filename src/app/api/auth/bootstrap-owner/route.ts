@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const OWNER_EMAIL = "ravelray432@gmail.com";
 
 export async function POST(request: NextRequest) {
+  let admin: ReturnType<typeof createAdminClient> | undefined;
+  let createdAuthUserId: string | undefined;
   try {
     const body = await request.json().catch(() => ({}));
     const email = String(body.email ?? "").trim().toLowerCase();
@@ -11,7 +13,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Este endereço não está autorizado para o primeiro proprietário." }, { status: 403 });
     }
 
-    const admin = createAdminClient();
+    admin = createAdminClient();
     const { count, error: countError } = await admin
       .from("profiles").select("id", { count: "exact", head: true })
       .eq("role", "owner").eq("is_active", true);
@@ -32,6 +34,7 @@ export async function POST(request: NextRequest) {
     });
     if (error) throw error;
     if (!data.user) throw new Error("O provedor não retornou o usuário convidado.");
+    createdAuthUserId = data.user.id;
 
     const { error: profileError } = await admin.from("profiles").update({
       full_name: "Proprietário Yago Pikachu Barber",
@@ -52,6 +55,17 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true, message: "Convite enviado. O proprietário só será ativado após abrir o e-mail e concluir a autenticação." }, { status: 202 });
   } catch (error) {
+    if (admin && createdAuthUserId) {
+      await admin.from("user_invitations").delete().eq("auth_user_id", createdAuthUserId);
+      await admin.from("profiles").delete().eq("id", createdAuthUserId);
+      const { error: rollbackError } = await admin.auth.admin.deleteUser(createdAuthUserId);
+      if (rollbackError) {
+        console.error("CRITICAL: first-owner bootstrap rollback could not delete Auth user", {
+          userId: createdAuthUserId,
+          rollbackError: rollbackError.message,
+        });
+      }
+    }
     const message = error instanceof Error ? error.message : "Não foi possível enviar o convite.";
     const missingConfig = message.includes("SUPABASE_SERVICE_ROLE_KEY");
     return NextResponse.json({ error: missingConfig ? "Configure SUPABASE_SERVICE_ROLE_KEY no ambiente de servidor da Vercel e tente novamente." : message }, { status: missingConfig ? 503 : 500 });

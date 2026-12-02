@@ -43,7 +43,15 @@ export function UserAccountEditor({ userId, fullName, email, role, active }: Pro
     } catch (error) { setMessage(error instanceof Error ? error.message : "Falha ao excluir."); }
     finally { setBusy(false); }
   }
-  if (role === "owner") return <section className="stack panel">\n    <div className="eyebrow">Status do proprietário · MFA AAL2</div>\n    <label className="permission-row"><span><strong>Conta ativa</strong><small>Somente outro proprietário pode ativar ou bloquear esta conta.</small></span>\n      <input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />\n    </label>\n    <button type="button" className="btn secondary" disabled={busy || enabled === active} onClick={save}>{busy ? "SALVANDO..." : "ATUALIZAR STATUS DO PROPRIETÁRIO"}</button>\n    {message ? <p className="notice" role="status">{message}</p> : null}\n  </section>;\n  if (role === "customer") return null;
+  if (role === "owner") return <section className="stack panel">
+    <div className="eyebrow">Status do proprietário · MFA AAL2</div>
+    <label className="permission-row"><span><strong>Conta ativa</strong><small>Somente outro proprietário pode ativar ou bloquear esta conta.</small></span>
+      <input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />
+    </label>
+    <button type="button" className="btn secondary" disabled={busy || enabled === active} onClick={save}>{busy ? "SALVANDO..." : "ATUALIZAR STATUS DO PROPRIETÁRIO"}</button>
+    {message ? <p className="notice" role="status">{message}</p> : null}
+  </section>;
+  if (role === "customer") return null;
   return <section className="stack panel">
     <div className="eyebrow">Editar cadastro e acesso</div>
     <label>Nome completo<input value={name} minLength={2} maxLength={120} onChange={event => setName(event.target.value)} /></label>

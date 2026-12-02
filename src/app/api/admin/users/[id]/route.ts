@@ -157,6 +157,15 @@ export async function PATCH(request: NextRequest, context: Context) {
         });
       }
     }
+    if (!actorId || !targetId) {
+      try {
+        await createAdminClient().from("access_audit_logs").insert({
+          actor_id: actorId, target_user_id: targetId,
+          action: "access.denied.user_profile_update",
+          details: { route: "/api/admin/users/[id]", error: error instanceof Error ? error.message : "unknown" },
+        });
+      } catch (auditError) { console.error("Could not record denied profile update", auditError); }
+    }
     return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao atualizar usuário." }, { status: 500 });
   }
 }

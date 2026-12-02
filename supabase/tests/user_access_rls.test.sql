@@ -116,9 +116,8 @@ select ok(
   not has_table_privilege('authenticated','public.profiles','UPDATE'),
   'authenticated não possui UPDATE irrestrito na tabela profiles'
 );
-select like(
-  pg_get_functiondef('public.enforce_owner_account_limits()'::regprocedure),
-  '%pg_advisory_xact_lock%',
+select ok(
+  position('pg_advisory_xact_lock' in pg_get_functiondef('public.enforce_owner_account_limits()'::regprocedure)) > 0,
   'limite global de proprietários usa bloqueio transacional para serializar concorrência'
 );
 

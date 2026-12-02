@@ -37,6 +37,23 @@ insert into public.permission_catalog(permission_key,label,description,area) val
  ('barber.history.view','Consultar próprio histórico','Consultar serviços e avaliações próprios','barber')
 on conflict(permission_key) do update set label=excluded.label, description=excluded.description, area=excluded.area;
 
+insert into public.permission_catalog(permission_key,label,description,area) values
+ ('staff.profile.view','Visualizar cadastro da equipe','Consultar dados de cadastro autorizados','staff'),
+ ('staff.profile.create','Cadastrar funcionários','Enviar convites para funcionários','staff'),
+ ('staff.profile.edit','Editar cadastro da equipe','Alterar dados e função de funcionários','staff'),
+ ('staff.profile.block','Bloquear e desbloquear contas','Suspender ou reativar acesso de funcionários','staff'),
+ ('staff.profile.delete','Excluir contas permanentemente','Excluir contas após verificação reforçada','staff'),
+ ('staff.permissions.manage','Gerenciar permissões individuais','Definir exceções individuais de acesso','staff'),
+ ('staff.audit.view','Consultar histórico de acessos','Consultar registros de alterações e segurança','staff'),
+ ('finance.dashboard.view','Visualizar painel financeiro','Acessar indicadores financeiros e faturamento','finance'),
+ ('finance.revenue.view','Visualizar receitas','Consultar receitas e pagamentos','finance'),
+ ('finance.expenses.view','Visualizar despesas','Consultar despesas e custos','finance'),
+ ('finance.profit.view','Visualizar lucro','Consultar resultados e margens','finance'),
+ ('finance.commissions.view','Visualizar comissões','Consultar comissões e repasses','finance'),
+ ('finance.reports.export','Exportar relatórios financeiros','Exportar dados financeiros PDF e Excel','finance'),
+ ('finance.records.manage','Gerenciar lançamentos financeiros','Criar, editar e excluir lançamentos financeiros','finance')
+on conflict(permission_key) do update set label=excluded.label, description=excluded.description, area=excluded.area;
+
 create table if not exists public.role_permissions (
   role public.app_role not null,
   permission_key text not null references public.permission_catalog(permission_key) on delete cascade,
@@ -67,7 +84,7 @@ insert into public.role_permissions(role,permission_key,enabled)
 select 'barber'::public.app_role, permission_key, true from public.permission_catalog where area='barber'
 on conflict(role,permission_key) do update set enabled=excluded.enabled;
 insert into public.role_permissions(role,permission_key,enabled)
-select 'administrator'::public.app_role, permission_key, true from public.permission_catalog
+select 'administrator'::public.app_role, permission_key, true from public.permission_catalog where area <> 'finance'
 on conflict(role,permission_key) do update set enabled=excluded.enabled;
 
 insert into public.role_availability(role,enabled) values

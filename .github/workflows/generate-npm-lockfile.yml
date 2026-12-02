@@ -13,9 +13,6 @@ on:
       - package.json
       - src/**
       - scripts/**
-      - src/lib/arrival-code.ts
-      - src/lib/arrival-code-core.mjs
-      - src/lib/arrival-code-core.d.mts
       - tests/**
       - supabase/migrations/**
       - supabase/tests/**
@@ -99,66 +96,7 @@ jobs:
             git commit -m "chore(supabase): generate phase-one migration filename with CLI [skip ci]"
             if ! git push origin HEAD:"$branch"; then
               git fetch origin "$branch"
-              remote_generated="$(git ls-tree -r --name-only "origin/$branch" | grep -E '^supabase/migrations/[0-9]+_phase1_secure_user_lifecycle\.sql
-            echo "No migration template or generated migration was found."
-            exit 1
-          fi
-
-      - name: Verify local CLI command options
-        run: |
-          supabase start --help
-          supabase db reset --help
-          supabase test db --help
-
-      - name: Start isolated local Supabase stack
-        run: supabase start
-
-      - name: Apply migrations only to the disposable local database
-        run: supabase db reset
-
-      - name: Run PostgreSQL RLS and permission tests
-        run: supabase test db
-
-      - name: Verify Supabase Auth blocks banned users
-        run: |
-          eval "$(supabase status -o env)"
-          SUPABASE_URL="$API_URL" \
-          SUPABASE_ANON_KEY="$ANON_KEY" \
-          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-          npm run test:auth-ban
-
-      - name: Install PostgreSQL client for local concurrency test
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-
-      - name: Verify concurrent owner invitation limit
-        env:
-          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-        run: npm run test:owner-concurrency
-
-      - name: Stop local Supabase stack
-        if: always()
-        run: |
-          if command -v supabase >/dev/null 2>&1; then
-            supabase stop
-          else
-            echo "Supabase CLI was not installed; no local stack was started."
-          fi
-
-      - name: Commit generated lockfile only after every validation passes
-        if: success()
-        run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json is already current"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "Gerar lockfile npm e fixar dependências SWC"
-          git push origin HEAD:feature/phase1-security-user-management
- | grep -v '20261202120000_phase1_secure_user_lifecycle.sql' | head -n 1 || true)"
+              remote_generated="$(git ls-tree -r --name-only "origin/$branch" | grep -E '^supabase/migrations/[0-9]+_phase1_secure_user_lifecycle\.sql$' | grep -v '20261202120000_phase1_secure_user_lifecycle.sql' | head -n 1 || true)"
               if [ -n "$remote_generated" ]; then
                 git checkout "origin/$branch" -- supabase/migrations
                 echo "Another runner already published: $remote_generated"

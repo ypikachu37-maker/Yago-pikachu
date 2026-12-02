@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -107,6 +107,10 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select ok(public.is_owner_aal2(),'proprietário ativo com AAL2 recebe acesso privilegiado');
 
 -- Owner limit and owner-controlled administrator activation.
+select ok(
+  has_column_privilege('authenticated','public.profiles','is_active','UPDATE'),
+  'authenticated pode emitir UPDATE na coluna protegida, mas o RLS e o trigger decidem quem pode alterar'
+);
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 update public.profiles set role='owner',is_active=true,deactivated_at=null

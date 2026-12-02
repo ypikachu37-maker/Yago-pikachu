@@ -1,14 +1,17 @@
 "use client";
 import { useState } from "react";
 
-type Props = { userId: string; fullName: string; role: string; active: boolean };
+type Props = { userId: string; fullName: string; email: string; role: string; active: boolean };
 const roles = ["administrator", "barber", "reception"] as const;
-export function UserAccountEditor({ userId, fullName, role, active }: Props) {
+export function UserAccountEditor({ userId, fullName, email, role, active }: Props) {
   const [name, setName] = useState(fullName);
   const [nextRole, setNextRole] = useState(roles.includes(role as typeof roles[number]) ? role : "reception");
   const [enabled, setEnabled] = useState(active);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [showDelete, setShowDelete] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [deleteEmail, setDeleteEmail] = useState("");
   async function save() {
     setBusy(true); setMessage("");
     try {
@@ -21,6 +24,23 @@ export function UserAccountEditor({ userId, fullName, role, active }: Props) {
       setMessage(data.message ?? "Atualizado.");
       window.location.reload();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Falha ao atualizar."); }
+    finally { setBusy(false); }
+  }
+  async function deleteAccount() {
+    if (confirmation !== "EXCLUIR PERMANENTEMENTE" || deleteEmail.trim().toLowerCase() !== email.toLowerCase()) {
+      setMessage("Confirme a frase exata e o e-mail da conta."); return;
+    }
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation, email: deleteEmail }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível excluir a conta.");
+      setMessage(data.message ?? "Conta excluída.");
+      window.location.reload();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Falha ao excluir."); }
     finally { setBusy(false); }
   }
   if (role === "owner" || role === "customer") return null;

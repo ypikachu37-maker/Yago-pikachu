@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
   // Password recovery uses the verified recovery session and does not need the
   // privileged invitation-management client or service-role key.
-  if (next === "/redefinir-senha" && otpType === "recovery") {
+  if (next === "/redefinir-senha") {
     return NextResponse.redirect(new URL("/redefinir-senha", origin));
   }
 

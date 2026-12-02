@@ -63,7 +63,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       const { error } = await admin.from("profiles").update(changes).eq("id", id);
       if (error) throw error;
     }
-    if (target.role !== "owner" && (typeof changes.full_name === "string" || typeof changes.role === "string")) {
+    if (target.role !== "owner" && (typeof changes.full_name === "string" || typeof changes.role === "string" || Object.hasOwn(changes, "is_active"))) {
       const name = String(changes.full_name ?? target.full_name);
       const role = String(changes.role ?? target.role);
       if (role === "barber") {

@@ -452,7 +452,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["customer", "barber", "reception", "owner"],
+      app_role: ["customer", "barber", "reception", "owner", "administrator"],
       appointment_status: [
         "pending",
         "confirmed",

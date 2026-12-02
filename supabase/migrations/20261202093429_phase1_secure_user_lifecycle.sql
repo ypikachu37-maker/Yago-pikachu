@@ -1,4 +1,7 @@
 -- Phase 1: atomic invitation lifecycle and serialized owner capacity.
+alter table public.user_permissions
+  add column if not exists suspended_at timestamptz;
+
 -- All routines are service-role only; application authorization remains in server routes.
 
 create or replace function public.lock_owner_capacity()
@@ -441,13 +444,17 @@ begin
     end if;
 
     if v_entry.value = 'null'::jsonb then
-      delete from public.user_permissions
+      update public.user_permissions
+        set suspended_at = coalesce(suspended_at, now()),
+            updated_by = p_actor_id,
+            updated_at = now()
         where user_id = p_user_id and permission_key = v_entry.key;
     elsif jsonb_typeof(v_entry.value) = 'boolean' then
-      insert into public.user_permissions(user_id, permission_key, enabled, updated_by, updated_at)
-      values (p_user_id, v_entry.key, (v_entry.value #>> '{}')::boolean, p_actor_id, now())
+      insert into public.user_permissions(user_id, permission_key, enabled, updated_by, updated_at, suspended_at)
+      values (p_user_id, v_entry.key, (v_entry.value #>> '{}')::boolean, p_actor_id, now(), null)
       on conflict (user_id, permission_key) do update
-        set enabled = excluded.enabled, updated_by = excluded.updated_by, updated_at = excluded.updated_at;
+        set enabled = excluded.enabled, updated_by = excluded.updated_by,
+            updated_at = excluded.updated_at, suspended_at = null;
     else
       raise exception 'Valor de permissão inválido.';
     end if;
@@ -601,9 +608,11 @@ begin
   if exists (
     select 1 from public.user_permissions up
     where up.user_id = (select auth.uid()) and up.permission_key = p_permission
+      and up.suspended_at is null
   ) then
     return (select up.enabled from public.user_permissions up
-            where up.user_id = (select auth.uid()) and up.permission_key = p_permission);
+            where up.user_id = (select auth.uid()) and up.permission_key = p_permission
+              and up.suspended_at is null);
   end if;
 
   return exists (
@@ -696,40 +705,43 @@ $$;
 revoke all on function public.set_user_permissions(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.set_user_permissions(uuid,uuid,jsonb) to service_role;
 
-create or replace function public.clear_user_permissions_on_role_change()
+create or replace function public.suspend_user_permissions_on_role_change()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
-  v_removed text[];
+  v_suspended text[];
 begin
   if new.role is distinct from old.role then
-    with removed as (
-      delete from public.user_permissions up
-      where up.user_id = new.id
+    with suspended as (
+      update public.user_permissions up
+      set suspended_at = coalesce(up.suspended_at, now()),
+          updated_at = now()
+      where up.user_id = new.id and up.suspended_at is null
       returning up.permission_key
     )
-    select array_agg(removed.permission_key) into v_removed from removed;
+    select array_agg(suspended.permission_key) into v_suspended from suspended;
 
-    if v_removed is not null then
+    if v_suspended is not null then
       insert into public.access_audit_logs(actor_id, target_user_id, action, details)
-      values ((select auth.uid()), new.id, 'user.permissions.cleared_on_role_change',
+      values ((select auth.uid()), new.id, 'user.permissions.suspended_on_role_change',
               jsonb_build_object(
                 'previous_role', old.role::text,
                 'new_role', new.role::text,
-                'removed_permissions', to_jsonb(v_removed)
+                'suspended_permissions', to_jsonb(v_suspended)
               ));
     end if;
   end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists profiles_clear_user_permissions_on_role_change on public.profiles;
-create trigger profiles_clear_user_permissions_on_role_change
+drop trigger if exists profiles_suspend_user_permissions_on_role_change on public.profiles;
+create trigger profiles_suspend_user_permissions_on_role_change
 after update of role on public.profiles
 for each row
 when (old.role is distinct from new.role)
-execute function public.clear_user_permissions_on_role_change();
+execute function public.suspend_user_permissions_on_role_change();

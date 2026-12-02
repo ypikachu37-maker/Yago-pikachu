@@ -62,6 +62,17 @@ export async function GET(request: NextRequest) {
         .select("is_active").eq("id", user.id).maybeSingle();
       if (profileError) throw profileError;
       if (profile?.is_active) return NextResponse.redirect(new URL(next, origin));
+      const { error: pendingBanError } = await admin.auth.admin.updateUserById(user.id, { ban_duration: "876000h" });
+      if (pendingBanError) {
+        await admin.from("access_audit_logs").insert({
+          target_user_id: user.id,
+          action: "user.pending_activation.ban_failed",
+          details: { error: pendingBanError.message },
+        });
+        console.error("Pending staff identity could not be banned before owner activation", {
+          userId: user.id, message: pendingBanError.message,
+        });
+      }
       await supabase.auth.signOut();
       return NextResponse.redirect(new URL("/entrar?aviso=aguardando_ativacao", origin));
     }

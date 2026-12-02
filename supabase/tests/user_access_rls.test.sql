@@ -34,7 +34,6 @@ set role = case id
   when '10000000-0000-4000-8000-000000000008' then 'administrator'::public.app_role
   when '10000000-0000-4000-8000-000000000009' then 'reception'::public.app_role
   when '10000000-0000-4000-8000-000000000010' then 'barber'::public.app_role
-  when '10000000-0000-4000-8000-000000000011' then 'reception'::public.app_role
   else 'customer'::public.app_role
 end,
 is_active = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000010','10000000-0000-4000-8000-000000000011') then false else true end,
@@ -64,7 +63,7 @@ values ('10000000-0000-4000-8000-000000000001','barber.history.view',true);
 insert into public.user_invitations(id,email,intended_role,invited_by,auth_user_id,status,expires_at)
 values
   ('50000000-0000-4000-8000-000000000010','expired-invite@test.invalid','barber',null,'10000000-0000-4000-8000-000000000010','pending',now()-interval '1 day'),
-  ('50000000-0000-4000-8000-000000000011','revoked-invite@test.invalid','reception',null,'10000000-0000-4000-8000-000000000011','revoked',now()+interval '7 days'),
+  ('50000000-0000-4000-8000-000000000011','revoked-invite@test.invalid','barber','10000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000011','pending',now()+interval '7 days'),
   ('50000000-0000-4000-8000-000000000012','duplicate-invite@test.invalid','barber','10000000-0000-4000-8000-000000000005',null,'pending',now()+interval '7 days');
 
 insert into public.services(id,name,duration_minutes,price_cents,active)

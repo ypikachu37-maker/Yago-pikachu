@@ -58,6 +58,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL(next, origin));
     }
     if (status === "accepted") {
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("is_active").eq("id", user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile?.is_active) return NextResponse.redirect(new URL(next, origin));
       await supabase.auth.signOut();
       return NextResponse.redirect(new URL("/entrar?aviso=aguardando_ativacao", origin));
     }

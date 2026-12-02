@@ -13,6 +13,8 @@ on:
       - src/lib/arrival-code-core.d.mts
       - src/lib/auth/**
       - src/app/auth/callback/route.ts
+      - src/app/api/admin/users/route.ts
+      - src/app/api/auth/bootstrap-owner/route.ts
       - tests/**
       - supabase/migrations/**
       - supabase/tests/**

@@ -1,0 +1,192 @@
+-- User access management, owner bootstrap guardrails and auditable permissions.
+alter type public.app_role add value if not exists 'administrator';
+
+alter table public.profiles
+  add column if not exists is_active boolean not null default true,
+  add column if not exists deactivated_at timestamptz,
+  add column if not exists last_seen_at timestamptz;
+
+create table if not exists public.permission_catalog (
+  permission_key text primary key,
+  label text not null,
+  description text not null default '',
+  area text not null,
+  created_at timestamptz not null default now()
+);
+
+insert into public.permission_catalog(permission_key,label,description,area) values
+ ('reception.dashboard','Visualizar dashboard operacional','Acessar indicadores operacionais da recepção','reception'),
+ ('reception.queue.view','Visualizar fila atual','Consultar a fila e suas posições','reception'),
+ ('reception.queue.call','Chamar clientes','Chamar o próximo cliente conforme as regras','reception'),
+ ('reception.checkin.confirm','Confirmar chegada por código','Validar código de chegada do agendamento','reception'),
+ ('reception.appointment.transfer','Transferir agendamento para fila','Converter chegada confirmada em entrada na fila','reception'),
+ ('reception.queue.insert','Inserir cliente na fila presencial','Criar entrada presencial após validação','reception'),
+ ('reception.qr.manage','Gerenciar QR Code permanente','Consultar, gerar, substituir ou desativar QR Code','reception'),
+ ('reception.service.monitor','Acompanhar atendimento','Ver status e barbeiro responsável','reception'),
+ ('reception.schedule.view','Visualizar agenda','Consultar agenda operacional','reception'),
+ ('reception.customers.view','Consultar clientes','Consultar dados mínimos de clientes','reception'),
+ ('reception.materials.view','Visualizar materiais retirados','Consultar movimentações de materiais','reception'),
+ ('reception.history.view','Consultar histórico','Consultar histórico de movimentações','reception'),
+ ('reception.queue.reorder','Reorganizar fila','Alterar ordem somente por operações auditadas','reception'),
+ ('reception.queue.cancel','Cancelar entradas na fila','Cancelar entradas conforme política','reception'),
+ ('reception.reports.view','Consultar relatórios operacionais','Acessar relatórios operacionais não financeiros','reception'),
+ ('barber.dashboard','Acessar painel do barbeiro','Acessar indicadores individuais','barber'),
+ ('barber.schedule.view','Visualizar própria agenda','Consultar os próprios atendimentos','barber'),
+ ('barber.customers.view','Visualizar clientes próprios','Consultar clientes dos próprios atendimentos','barber'),
+ ('barber.queue.call','Chamar clientes','Chamar clientes quando autorizado','barber'),
+ ('barber.service.manage','Gerenciar próprio atendimento','Iniciar, pausar e finalizar atendimento próprio','barber'),
+ ('barber.materials.manage','Registrar materiais utilizados','Registrar retirada e consumo de materiais','barber'),
+ ('barber.history.view','Consultar próprio histórico','Consultar serviços e avaliações próprios','barber')
+on conflict(permission_key) do update set label=excluded.label, description=excluded.description, area=excluded.area;
+
+create table if not exists public.role_permissions (
+  role public.app_role not null,
+  permission_key text not null references public.permission_catalog(permission_key) on delete cascade,
+  enabled boolean not null default true,
+  updated_at timestamptz not null default now(),
+  primary key(role,permission_key)
+);
+
+create table if not exists public.user_permissions (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  permission_key text not null references public.permission_catalog(permission_key) on delete cascade,
+  enabled boolean not null default true,
+  updated_by uuid references public.profiles(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key(user_id,permission_key)
+);
+
+create table if not exists public.role_availability (
+  role public.app_role primary key,
+  enabled boolean not null default true,
+  updated_by uuid references public.profiles(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+insert into public.role_availability(role,enabled) values
+ ('owner',true),('administrator',false),('barber',true),('reception',true),('customer',true)
+on conflict(role) do nothing;
+
+create table if not exists public.access_audit_logs (
+  id bigint generated always as identity primary key,
+  actor_id uuid references public.profiles(id) on delete set null,
+  target_user_id uuid,
+  action text not null,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists access_audit_logs_created_at_idx on public.access_audit_logs(created_at desc);
+create index if not exists access_audit_logs_target_idx on public.access_audit_logs(target_user_id,created_at desc);
+
+create table if not exists public.user_invitations (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  intended_role public.app_role not null,
+  invited_by uuid not null references public.profiles(id),
+  auth_user_id uuid references auth.users(id) on delete set null,
+  status text not null default 'pending' check(status in ('pending','accepted','revoked','expired')),
+  expires_at timestamptz not null default (now()+interval '7 days'),
+  accepted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists user_invitations_one_pending_email
+  on public.user_invitations(lower(email)) where status='pending';
+
+create or replace function public.is_owner_aal2()
+returns boolean language sql stable security definer set search_path=''
+as $$
+  select exists(select 1 from public.profiles p
+    where p.id=(select auth.uid()) and p.role='owner'::public.app_role and p.is_active)
+    and coalesce((select auth.jwt()->>'aal'),'')='aal2';
+$$;
+revoke all on function public.is_owner_aal2() from public, anon;
+grant execute on function public.is_owner_aal2() to authenticated, service_role;
+
+create or replace function public.has_app_permission(p_permission text)
+returns boolean language plpgsql stable security definer set search_path=''
+as $$
+declare v_role public.app_role; v_active boolean;
+begin
+  select p.role,p.is_active into v_role,v_active from public.profiles p where p.id=(select auth.uid());
+  if not found or not v_active then return false; end if;
+  if v_role='owner'::public.app_role then return public.is_owner_aal2(); end if;
+  return exists(select 1 from public.user_permissions up
+      where up.user_id=(select auth.uid()) and up.permission_key=p_permission and up.enabled)
+    or exists(select 1 from public.role_permissions rp
+      where rp.role=v_role and rp.permission_key=p_permission and rp.enabled);
+end;
+$$;
+revoke all on function public.has_app_permission(text) from public, anon;
+grant execute on function public.has_app_permission(text) to authenticated, service_role;
+
+create or replace function public.enforce_owner_account_limits()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_count integer;
+begin
+  if tg_op='DELETE' then
+    if old.role='owner'::public.app_role and old.is_active then
+      select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id<>old.id;
+      if v_count<1 then raise exception 'O único proprietário ativo não pode ser excluído.'; end if;
+    end if;
+    return old;
+  end if;
+  if new.role='owner'::public.app_role then
+    if tg_op='INSERT' or old.role is distinct from new.role or (not old.is_active and new.is_active) then
+      select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id is distinct from new.id;
+      if v_count>=2 then raise exception 'Limite máximo de dois proprietários ativos atingido.'; end if;
+    end if;
+    if old.role='owner'::public.app_role and old.is_active and not new.is_active then
+      select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id<>old.id;
+      if v_count<1 then raise exception 'O único proprietário ativo não pode ser desativado.'; end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_owner_limits on public.profiles;
+create trigger profiles_owner_limits before insert or update or delete on public.profiles
+for each row execute function public.enforce_owner_account_limits();
+
+alter table public.permission_catalog enable row level security;
+alter table public.role_permissions enable row level security;
+alter table public.user_permissions enable row level security;
+alter table public.role_availability enable row level security;
+alter table public.access_audit_logs enable row level security;
+alter table public.user_invitations enable row level security;
+
+drop policy if exists "Owners manage permission catalog" on public.permission_catalog;
+create policy "Owners manage permission catalog" on public.permission_catalog for all to authenticated
+using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+drop policy if exists "Owners manage role permissions" on public.role_permissions;
+create policy "Owners manage role permissions" on public.role_permissions for all to authenticated
+using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+drop policy if exists "Users read own permissions" on public.user_permissions;
+create policy "Users read own permissions" on public.user_permissions for select to authenticated
+using (user_id=(select auth.uid()));
+drop policy if exists "Owners manage user permissions" on public.user_permissions;
+create policy "Owners manage user permissions" on public.user_permissions for all to authenticated
+using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+drop policy if exists "Owners manage role availability" on public.role_availability;
+create policy "Owners manage role availability" on public.role_availability for all to authenticated
+using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+drop policy if exists "Owners read access audit logs" on public.access_audit_logs;
+create policy "Owners read access audit logs" on public.access_audit_logs for select to authenticated
+using (public.is_owner_aal2());
+drop policy if exists "Owners manage invitations" on public.user_invitations;
+create policy "Owners manage invitations" on public.user_invitations for all to authenticated
+using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+
+drop policy if exists "Profiles owner manage" on public.profiles;
+create policy "Profiles owner manage" on public.profiles for all to authenticated
+using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+drop policy if exists "Profiles active users own row" on public.profiles;
+create policy "Profiles active users own row" on public.profiles for select to authenticated
+using (id=(select auth.uid()) and is_active);
+drop policy if exists "Profiles users update own safe fields" on public.profiles;
+create policy "Profiles users update own safe fields" on public.profiles for update to authenticated
+using (id=(select auth.uid()) and is_active)
+with check (id=(select auth.uid()) and is_active and role=(select p.role from public.profiles p where p.id=(select auth.uid())));
+
+grant select on public.permission_catalog, public.role_permissions, public.user_permissions, public.role_availability to authenticated;
+grant select on public.access_audit_logs, public.user_invitations to authenticated;
+grant all on public.permission_catalog, public.role_permissions, public.user_permissions, public.role_availability, public.access_audit_logs, public.user_invitations to service_role;

@@ -478,3 +478,41 @@ $$;
 
 revoke all on function public.set_role_availability(public.app_role,boolean,uuid) from public, anon, authenticated;
 grant execute on function public.set_role_availability(public.app_role,boolean,uuid) to service_role;
+
+create or replace function public.protect_profile_access_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_service_role boolean := coalesce((select auth.jwt()->>'role'), '') = 'service_role';
+  v_access_changed boolean := new.role is distinct from old.role
+    or new.is_active is distinct from old.is_active
+    or new.deactivated_at is distinct from old.deactivated_at;
+begin
+  if v_access_changed and not v_service_role and not public.is_owner_aal2() then
+    raise exception 'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.';
+  end if;
+
+  if v_access_changed and new.role = 'administrator'::public.app_role
+     and not exists (
+       select 1 from public.role_availability ra
+       where ra.role = 'administrator'::public.app_role and ra.enabled
+     ) then
+    raise exception 'A função de administrador está desabilitada pelo proprietário.';
+  end if;
+
+  if v_access_changed and new.role = 'owner'::public.app_role
+     and not exists (
+       select 1 from public.user_invitations i
+       where i.auth_user_id = new.id
+         and i.intended_role = 'owner'::public.app_role
+         and i.status in ('pending', 'accepted')
+     ) then
+    raise exception 'A ativação de proprietário exige convite válido e rastreável.';
+  end if;
+
+  return new;
+end;
+$$;

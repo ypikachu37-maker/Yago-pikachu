@@ -89,6 +89,14 @@ jobs:
       - name: Run PostgreSQL RLS and permission tests
         run: supabase test db
 
+      - name: Install PostgreSQL client for concurrency test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+
+      - name: Verify active-owner limit under concurrent transactions
+        run: bash tests/owner-limit-concurrency.sh
+
       - name: Stop local Supabase stack
         if: always()
         run: |

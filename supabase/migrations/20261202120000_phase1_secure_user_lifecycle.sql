@@ -496,6 +496,7 @@ begin
   end if;
 
   if v_access_changed and new.role = 'administrator'::public.app_role
+     and (new.role is distinct from old.role or (not old.is_active and new.is_active))
      and not exists (
        select 1 from public.role_availability ra
        where ra.role = 'administrator'::public.app_role and ra.enabled
@@ -504,6 +505,7 @@ begin
   end if;
 
   if v_access_changed and new.role = 'owner'::public.app_role
+     and old.role is distinct from new.role
      and not exists (
        select 1 from public.user_invitations i
        where i.auth_user_id = new.id

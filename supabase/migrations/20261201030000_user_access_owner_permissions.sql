@@ -290,3 +290,69 @@ using (public.is_owner_aal2());
 
 -- The profile guard rejects inactive sessions on protected server-rendered routes.
 -- Keep permission tables inaccessible to anonymous clients.
+
+
+-- Replace legacy permissive policies so inactive sessions cannot keep access
+-- through an older policy. PostgreSQL combines permissive policies with OR.
+drop policy if exists "Owner MFA manages barber time off" on public.barber_time_off;
+create policy "Owner MFA manages barber time off" on public.barber_time_off
+for all to authenticated using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+
+drop policy if exists "Owner MFA manages working hours" on public.barber_working_hours;
+create policy "Owner MFA manages working hours" on public.barber_working_hours
+for all to authenticated using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+
+drop policy if exists "Owner MFA manages barbers" on public.barbers;
+create policy "Owner MFA manages barbers" on public.barbers
+for all to authenticated using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+
+drop policy if exists "Owner MFA manages services" on public.services;
+create policy "Owner MFA manages services" on public.services
+for all to authenticated using (public.is_owner_aal2()) with check (public.is_owner_aal2());
+
+drop policy if exists "Customers can read their own profile" on public.profiles;
+create policy "Customers can read their own profile" on public.profiles
+for select to authenticated
+using (id = (select auth.uid()) and is_active);
+
+drop policy if exists "Customers can update safe profile fields" on public.profiles;
+create policy "Customers can update safe profile fields" on public.profiles
+for update to authenticated
+using (id = (select auth.uid()) and is_active)
+with check (id = (select auth.uid()) and is_active);
+
+drop policy if exists "Customers can read their own appointments" on public.appointments;
+create policy "Customers can read their own appointments" on public.appointments
+for select to authenticated
+using (
+  customer_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_active
+  )
+);
+
+drop policy if exists "Customers can read their own queue entries" on public.queue_entries;
+create policy "Customers can read their own queue entries" on public.queue_entries
+for select to authenticated
+using (
+  customer_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_active
+  )
+);
+
+drop policy if exists "Reviews visible when published or owned" on public.reviews;
+create policy "Reviews visible when published or owned" on public.reviews
+for select to anon, authenticated
+using (
+  published = true
+  or (
+    customer_id = (select auth.uid())
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.is_active
+    )
+  )
+);

@@ -20,8 +20,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_active_others integer := 0;
+  v_owner_others integer := 0;
   v_pending_others integer := 0;
+  v_active_others integer := 0;
+  v_check_capacity boolean := false;
 begin
   if tg_op = 'DELETE' then
     if old.role = 'owner'::public.app_role then
@@ -30,26 +32,48 @@ begin
     return old;
   end if;
 
-  if tg_op = 'UPDATE' and old.role = 'owner'::public.app_role
-     and new.role is distinct from old.role then
-    if old.is_active or not exists (
-      select 1 from public.user_invitations i
-      where i.auth_user_id = old.id
-        and i.intended_role = 'owner'::public.app_role
-        and i.status in ('expired', 'revoked')
-    ) then
-      raise exception 'A função de proprietário não pode ser rebaixada.';
+  if tg_op = 'UPDATE' then
+    if old.role = 'owner'::public.app_role
+       and new.role is distinct from old.role then
+      if old.is_active or not exists (
+        select 1 from public.user_invitations i
+        where i.auth_user_id = old.id
+          and i.intended_role = 'owner'::public.app_role
+          and i.status in ('expired', 'revoked')
+      ) then
+        raise exception 'A função de proprietário não pode ser rebaixada.';
+      end if;
     end if;
+
+    if old.role = 'owner'::public.app_role
+       and old.is_active
+       and not new.is_active then
+      perform public.lock_owner_capacity();
+      select count(*) into v_active_others
+        from public.profiles p
+        where p.role = 'owner'::public.app_role
+          and p.is_active
+          and p.id <> old.id;
+      if v_active_others < 1 then
+        raise exception 'O único proprietário ativo não pode ser bloqueado.';
+      end if;
+    end if;
+
+    v_check_capacity := (
+      old.role is distinct from new.role
+      or (not old.is_active and new.is_active)
+    );
+  elsif tg_op = 'INSERT' then
+    v_check_capacity := true;
   end if;
 
-  if new.role = 'owner'::public.app_role
-     and (tg_op <> 'UPDATE' or old.role is distinct from new.role or (not old.is_active and new.is_active)) then
+  if new.role = 'owner'::public.app_role and v_check_capacity then
     perform public.lock_owner_capacity();
 
-    select count(*) into v_active_others
+    select count(*) into v_owner_others
       from public.profiles p
       where p.role = 'owner'::public.app_role
-        and (tg_op <> 'UPDATE' or p.id <> new.id);
+        and p.id <> new.id;
 
     select count(*) into v_pending_others
       from public.user_invitations i
@@ -58,23 +82,8 @@ begin
         and i.expires_at > now()
         and i.auth_user_id is distinct from new.id;
 
-    if v_active_others + v_pending_others >= 2 then
+    if v_owner_others + v_pending_others >= 2 then
       raise exception 'Limite máximo de dois proprietários atingido.';
-    end if;
-  end if;
-
-  if tg_op = 'UPDATE'
-     and old.role = 'owner'::public.app_role
-     and old.is_active
-     and not new.is_active then
-    perform public.lock_owner_capacity();
-    select count(*) into v_active_others
-      from public.profiles p
-      where p.role = 'owner'::public.app_role
-        and p.is_active
-        and p.id <> old.id;
-    if v_active_others < 1 then
-      raise exception 'O único proprietário ativo não pode ser bloqueado.';
     end if;
   end if;
 

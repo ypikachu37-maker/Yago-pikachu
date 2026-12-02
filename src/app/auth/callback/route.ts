@@ -49,11 +49,12 @@ export async function GET(request: NextRequest) {
     });
     if (error) throw error;
 
-    const status = String(result?.status ?? "invalid");
+    const completion = result as { status?: string; active?: boolean } | null;
+    const status = String(completion?.status ?? "invalid");
     if (status === "no_invitation") {
       return NextResponse.redirect(new URL(next, origin));
     }
-    if (status === "accepted" && result?.active === true) {
+    if (status === "accepted" && completion?.active === true) {
       return NextResponse.redirect(new URL(next, origin));
     }
     if (status === "accepted") {

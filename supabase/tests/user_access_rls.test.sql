@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -112,6 +112,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000009","role":"authenticated","aal":"aal1"}',true);
 select ok(public.has_app_permission('reception.queue.view'),'recepção recebe a permissão operacional configurada');
 select ok(not public.has_app_permission('staff.permissions.manage'),'recepção não recebe permissão de gestão de equipe');
+select ok(not public.is_owner_aal2(),'recepção não recebe acesso exclusivo de proprietário');
 
 -- A blocked barber must lose data access even while a JWT still exists.
 reset role;
@@ -193,6 +194,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}',true);
 select ok(public.has_app_permission('reception.dashboard'),'administrador recebe acesso operacional padrão');
 select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode gerenciar permissões de equipe por padrão');
+select ok(not public.is_owner_aal2(),'administrador não recebe acesso exclusivo de proprietário');
 
 -- A customer cannot promote their own profile to administrator.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);

@@ -190,8 +190,12 @@ begin
   return new;
 end;
 $$;
+-- PostgreSQL orders same-kind triggers alphabetically. Run authorization
+-- before owner-count enforcement so unauthorized role changes are rejected
+-- by the access guard, not masked by the owner limit.
 drop trigger if exists profiles_protect_access_fields on public.profiles;
-create trigger profiles_protect_access_fields before update on public.profiles
+drop trigger if exists profiles_00_protect_access_fields on public.profiles;
+create trigger profiles_00_protect_access_fields before update on public.profiles
 for each row execute function public.protect_profile_access_fields();
 
 alter table public.permission_catalog enable row level security;

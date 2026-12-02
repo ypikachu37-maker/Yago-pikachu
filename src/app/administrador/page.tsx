@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdministratorPage() {
-  await requireRole(["administrator"]);
+  await requirePermission("reception.dashboard");
   return (
     <main className="shell">
       <header className="nav">

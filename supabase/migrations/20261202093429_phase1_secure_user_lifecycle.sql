@@ -694,10 +694,11 @@ begin
       raise exception 'Administrador não pode receber permissões exclusivas de gestão de equipe.';
     end if;
 
-    insert into public.user_permissions(user_id, permission_key, enabled, updated_by, updated_at)
-    values (p_user_id, v_entry.key, (v_entry.value #>> '{}')::boolean, p_actor_id, now())
+    insert into public.user_permissions(user_id, permission_key, enabled, updated_by, updated_at, suspended_at)
+    values (p_user_id, v_entry.key, (v_entry.value #>> '{}')::boolean, p_actor_id, now(), null)
     on conflict (user_id, permission_key) do update
-      set enabled = excluded.enabled, updated_by = excluded.updated_by, updated_at = excluded.updated_at;
+      set enabled = excluded.enabled, updated_by = excluded.updated_by,
+          updated_at = excluded.updated_at, suspended_at = null;
   end loop;
 
   insert into public.access_audit_logs(actor_id, target_user_id, action, details)

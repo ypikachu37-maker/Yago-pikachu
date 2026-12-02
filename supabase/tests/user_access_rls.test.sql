@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(43);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -250,6 +250,18 @@ select throws_ok(
   '42501',
   'permission denied for table user_permissions',
   'usuário não consegue conceder permissões a si mesmo diretamente'
+);
+select ok(
+  not has_function_privilege('authenticated','public.register_user_invitation(uuid,text,text,public.app_role,uuid)','EXECUTE')
+  and not has_function_privilege('authenticated','public.set_user_permissions(uuid,uuid,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','public.set_role_availability(public.app_role,boolean,uuid)','EXECUTE'),
+  'funções administrativas de convite, permissões e disponibilidade não são executáveis por usuários autenticados'
+);
+select ok(
+  has_function_privilege('service_role','public.register_user_invitation(uuid,text,text,public.app_role,uuid)','EXECUTE')
+  and has_function_privilege('service_role','public.set_user_permissions(uuid,uuid,jsonb)','EXECUTE')
+  and has_function_privilege('service_role','public.set_role_availability(public.app_role,boolean,uuid)','EXECUTE'),
+  'funções administrativas são acessíveis ao serviço do servidor'
 );
 
 -- Invitation registration is atomic: duplicate email failure leaves the profile untouched.

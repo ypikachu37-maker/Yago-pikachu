@@ -29,8 +29,8 @@ set role = case id
   when '10000000-0000-4000-8000-000000000008' then 'administrator'::public.app_role
   else 'customer'::public.app_role
 end,
-is_active = true,
-deactivated_at = null
+is_active = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008') then false else true end,
+deactivated_at = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008') then now() else null end
 where id in (
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000002',
@@ -41,9 +41,6 @@ where id in (
   '10000000-0000-4000-8000-000000000007',
   '10000000-0000-4000-8000-000000000008'
 );
-update public.profiles set is_active=false,deactivated_at=now()
-where id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008');
-
 insert into public.barbers(id,display_name,active,can_call_customers,commission_percent)
 values
   ('10000000-0000-4000-8000-000000000001','Barbeiro A',true,true,40),
@@ -115,7 +112,7 @@ select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',tr
 update public.profiles set role='owner',is_active=true,deactivated_at=null
 where id='10000000-0000-4000-8000-000000000006';
 select throws_ok(
-  $update public.profiles set role='owner',is_active=true,deactivated_at=null where id='10000000-0000-4000-8000-000000000007'$,
+  'update public.profiles set role=''owner'',is_active=true,deactivated_at=null where id=''10000000-0000-4000-8000-000000000007''',
   'P0001',
   'Limite máximo de dois proprietários ativos atingido.',
   'PostgreSQL impede ativar um terceiro proprietário'

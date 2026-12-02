@@ -367,3 +367,70 @@ grant execute on function public.register_user_invitation(uuid,text,text,public.
 grant execute on function public.complete_user_invitation(uuid,text) to service_role;
 grant execute on function public.expire_pending_user_invitations() to service_role;
 grant execute on function public.revoke_pending_user_invitation(uuid,uuid) to service_role;
+
+create or replace function public.set_user_permissions(
+  p_user_id uuid,
+  p_actor_id uuid,
+  p_permissions jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_entry record;
+  v_count integer;
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_actor_id and p.role = 'owner'::public.app_role and p.is_active
+  ) then
+    raise exception 'Somente proprietário ativo pode alterar permissões.';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_user_id and p.role <> 'owner'::public.app_role and p.role <> 'customer'::public.app_role and p.is_active
+  ) then
+    raise exception 'Conta de destino não permite edição de permissões.';
+  end if;
+  if jsonb_typeof(p_permissions) <> 'object' then
+    raise exception 'Permissões devem ser enviadas como objeto JSON.';
+  end if;
+  select count(*) into v_count from jsonb_each(p_permissions);
+  if v_count < 1 or v_count > 100 then
+    raise exception 'Quantidade de permissões inválida.';
+  end if;
+
+  for v_entry in select key, value from jsonb_each(p_permissions)
+  loop
+    if v_entry.key !~ '^[a-z][a-z0-9._-]{2,100}$' then
+      raise exception 'Chave de permissão inválida.';
+    end if;
+    if not exists (
+      select 1 from public.permission_catalog pc where pc.permission_key = v_entry.key
+    ) then
+      raise exception 'Permissão não encontrada no catálogo: %', v_entry.key;
+    end if;
+
+    if v_entry.value = 'null'::jsonb then
+      delete from public.user_permissions
+        where user_id = p_user_id and permission_key = v_entry.key;
+    elsif jsonb_typeof(v_entry.value) = 'boolean' then
+      insert into public.user_permissions(user_id, permission_key, enabled, updated_by, updated_at)
+      values (p_user_id, v_entry.key, (v_entry.value #>> '{}')::boolean, p_actor_id, now())
+      on conflict (user_id, permission_key) do update
+        set enabled = excluded.enabled, updated_by = excluded.updated_by, updated_at = excluded.updated_at;
+    else
+      raise exception 'Valor de permissão inválido.';
+    end if;
+  end loop;
+
+  insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+  values (p_actor_id, p_user_id, 'user.permissions.updated',
+          jsonb_build_object('changes', p_permissions));
+end;
+$$;
+
+revoke all on function public.set_user_permissions(uuid,uuid,jsonb) from public, anon, authenticated;
+grant execute on function public.set_user_permissions(uuid,uuid,jsonb) to service_role;

@@ -1,6 +1,4 @@
 -- User access management, owner bootstrap guardrails and auditable permissions.
-alter type public.app_role add value if not exists 'administrator';
-
 alter table public.profiles
   add column if not exists is_active boolean not null default true,
   add column if not exists deactivated_at timestamptz,
@@ -129,16 +127,20 @@ begin
       if v_count<1 then raise exception 'O único proprietário ativo não pode ser excluído.'; end if;
     end if;
     return old;
+  elsif tg_op='INSERT' then
+    if new.role='owner'::public.app_role then
+      select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active;
+      if new.is_active and v_count>=2 then raise exception 'Limite máximo de dois proprietários ativos atingido.'; end if;
+    end if;
+    return new;
   end if;
-  if new.role='owner'::public.app_role then
-    if tg_op='INSERT' or old.role is distinct from new.role or (not old.is_active and new.is_active) then
-      select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id is distinct from new.id;
-      if v_count>=2 then raise exception 'Limite máximo de dois proprietários ativos atingido.'; end if;
-    end if;
-    if old.role='owner'::public.app_role and old.is_active and not new.is_active then
-      select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id<>old.id;
-      if v_count<1 then raise exception 'O único proprietário ativo não pode ser desativado.'; end if;
-    end if;
+  if new.role='owner'::public.app_role and (old.role is distinct from new.role or (not old.is_active and new.is_active)) then
+    select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id<>new.id;
+    if new.is_active and v_count>=2 then raise exception 'Limite máximo de dois proprietários ativos atingido.'; end if;
+  end if;
+  if old.role='owner'::public.app_role and old.is_active and (new.role is distinct from old.role or not new.is_active) then
+    select count(*) into v_count from public.profiles p where p.role='owner'::public.app_role and p.is_active and p.id<>old.id;
+    if v_count<1 then raise exception 'O único proprietário ativo não pode ser desativado ou removido.'; end if;
   end if;
   return new;
 end;
@@ -146,6 +148,24 @@ $$;
 drop trigger if exists profiles_owner_limits on public.profiles;
 create trigger profiles_owner_limits before insert or update or delete on public.profiles
 for each row execute function public.enforce_owner_account_limits();
+
+create or replace function public.protect_profile_access_fields()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  if (new.role is distinct from old.role
+      or new.is_active is distinct from old.is_active
+      or new.deactivated_at is distinct from old.deactivated_at)
+     and coalesce((select auth.role()),'') <> 'service_role'
+     and not public.is_owner_aal2() then
+    raise exception 'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_protect_access_fields on public.profiles;
+create trigger profiles_protect_access_fields before update on public.profiles
+for each row execute function public.protect_profile_access_fields();
 
 alter table public.permission_catalog enable row level security;
 alter table public.role_permissions enable row level security;
@@ -182,10 +202,6 @@ using (public.is_owner_aal2()) with check (public.is_owner_aal2());
 drop policy if exists "Profiles active users own row" on public.profiles;
 create policy "Profiles active users own row" on public.profiles for select to authenticated
 using (id=(select auth.uid()) and is_active);
-drop policy if exists "Profiles users update own safe fields" on public.profiles;
-create policy "Profiles users update own safe fields" on public.profiles for update to authenticated
-using (id=(select auth.uid()) and is_active)
-with check (id=(select auth.uid()) and is_active and role=(select p.role from public.profiles p where p.id=(select auth.uid())));
 
 grant select on public.permission_catalog, public.role_permissions, public.user_permissions, public.role_availability to authenticated;
 grant select on public.access_audit_logs, public.user_invitations to authenticated;

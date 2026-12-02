@@ -1,11 +1,7 @@
 name: Generate and verify npm lockfile
 
 on:
-  push:
-    branches:
-      - feature/user-access-owner-onboarding
-    paths:
-      - .github/workflows/generate-npm-lockfile.yml
+  workflow_dispatch:
 
 permissions:
   contents: write

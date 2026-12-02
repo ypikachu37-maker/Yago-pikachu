@@ -1,26 +1,38 @@
 import Link from "next/link";
 import { requireOwnerAal2 } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { expirePendingInvitations } from "@/lib/auth/invitations";
 import { InviteUserForm } from "./invite-user-form";
 import { UserPermissionsEditor } from "./user-permissions-editor";
 import { UserAccountEditor } from "./user-account-editor";
+import { InvitationList } from "./invitation-list";
 
 export const dynamic = "force-dynamic";
 
 export default async function UserManagementPage() {
   await requireOwnerAal2();
   const admin = createAdminClient();
-  const [{ data: profiles, error }, { data: authUsers }, { data: invitations }] = await Promise.all([
+  await expirePendingInvitations(admin);
+  const [{ data: profiles, error }, { data: authUsers, error: authError }, { data: invitations, error: invitationError }] = await Promise.all([
     admin.from("profiles").select("id,full_name,role,is_active,created_at,last_seen_at").order("created_at", { ascending: false }),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-    admin.from("user_invitations").select("id,email,intended_role,status,expires_at,created_at").order("created_at", { ascending: false }).limit(30),
+    admin.from("user_invitations").select("id,email,intended_role,status,expires_at,created_at,invited_by").order("created_at", { ascending: false }).limit(100),
   ]);
   if (error) throw new Error(error.message);
+  if (authError) throw new Error(authError.message);
+  if (invitationError) throw new Error(invitationError.message);
   const emails = new Map(authUsers.users.map((u) => [u.id, u.email ?? ""]));
   const users = profiles ?? [];
   const owners = users.filter((u) => u.role === "owner" && u.is_active).length;
+
   return <main className="shell">
-    <header className="nav"><Link className="brand" href="/">YP <small>BARBER</small></Link><Link className="navlinks" href="/admin">Voltar ao painel</Link></header>
+    <header className="nav">
+      <Link className="brand" href="/">YP <small>BARBER</small></Link>
+      <nav className="navlinks">
+        <Link href="/admin">Painel</Link>
+        <Link href="/admin/auditoria">Auditoria e segurança</Link>
+      </nav>
+    </header>
     <section className="page">
       <div className="eyebrow">Administração · Segurança · AAL2</div>
       <h1>Gestão de <span className="gold">Usuários e Acessos</span></h1>
@@ -32,18 +44,19 @@ export default async function UserManagementPage() {
       <InviteUserForm />
       <section className="panel">
         <div className="eyebrow">Contas existentes</div><h2>Usuários</h2>
-        {users.length===0?<p className="notice">Nenhuma conta ativa cadastrada.</p>:users.map((u)=><article className="notice" key={u.id}>
+        {users.length === 0 ? <p className="notice">Nenhuma conta cadastrada.</p> : users.map((u) => <article className="notice" key={u.id}>
           <strong>{u.full_name}</strong><p>{emails.get(u.id) || "E-mail não localizado"}</p>
-          <p>Função: {u.role} · Status: {u.is_active?"Ativa":"Aguardando ativação / desativada"}</p>
-          <small>Criada em {new Date(u.created_at).toLocaleString("pt-BR")} · Último acesso: {u.last_seen_at?new Date(u.last_seen_at).toLocaleString("pt-BR"):"Não registrado"}</small>
+          <p>Função: {u.role} · Status: {u.is_active ? "Ativa" : "Bloqueada / aguardando ativação"}</p>
+          <small>Criada em {new Date(u.created_at).toLocaleString("pt-BR")} · Último acesso: {u.last_seen_at ? new Date(u.last_seen_at).toLocaleString("pt-BR") : "Não registrado"}</small>
           <UserAccountEditor userId={u.id} fullName={u.full_name} email={emails.get(u.id) || ""} role={u.role} active={u.is_active} />
           <UserPermissionsEditor userId={u.id} role={u.role} active={u.is_active} />
         </article>)}
       </section>
-      <section className="panel"><div className="eyebrow">Convites</div><h2>Histórico de convites</h2>
-        {(invitations??[]).length===0?<p className="notice">Nenhum convite emitido.</p>:(invitations??[]).map((i)=><p className="notice" key={i.id}>{i.email} · {i.intended_role} · {i.status} · expira {new Date(i.expires_at).toLocaleString("pt-BR")}</p>)}
+      <section className="panel">
+        <div className="eyebrow">Convites e rastreabilidade</div><h2>Histórico de convites</h2>
+        <InvitationList invitations={invitations ?? []} />
       </section>
-      <p className="muted">Permissões individuais, bloqueio e desbloqueio exigem proprietário com MFA. A exclusão permanente exige confirmação por frase e e-mail e é recusada quando há histórico operacional vinculado.</p>
+      <p className="muted">Alterações de função, bloqueios e permissões exigem proprietário com MFA. A exclusão permanente está desabilitada nesta fase para preservar usuários e histórico.</p>
     </section>
   </main>;
 }

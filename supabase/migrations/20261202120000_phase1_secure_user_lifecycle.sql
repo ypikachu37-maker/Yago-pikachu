@@ -526,3 +526,14 @@ begin
   return new;
 end;
 $$;
+
+drop policy if exists "Users read own permissions" on public.user_permissions;
+create policy "Active users read own permissions" on public.user_permissions
+for select to authenticated
+using (
+  user_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_active
+  )
+);

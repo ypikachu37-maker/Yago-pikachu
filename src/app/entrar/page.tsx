@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -9,6 +9,23 @@ export default function EntrarPage() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  async function continueWithGoogle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const redirectTo = new URL("/auth/callback?next=/", window.location.origin).toString();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo, queryParams: { access_type: "offline", prompt: "select_account" } },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível iniciar o login com Google.");
+      setBusy(false);
+    }
+  }
 
   async function requestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,14 +59,25 @@ export default function EntrarPage() {
     } finally { setBusy(false); }
   }
 
-  return <main className="shell"><header className="nav"><a className="brand" href="/">YP <small>BARBER</small></a><a className="navlinks" href="/">Voltar</a></header>
-    <section className="page"><div className="eyebrow">Acesso seguro do cliente</div><h1>Entre na sua <span className="gold">conta.</span></h1>
-      <div className="panel"><form onSubmit={sent ? verifyCode : requestCode}>
-        <div className="field"><label htmlFor="email">Seu e-mail</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={sent}/></div>
-        {sent && <div className="field"><label htmlFor="token">Código de 6 dígitos</label><input id="token" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={token} onChange={e=>setToken(e.target.value)}/></div>}
-        <button className="btn primary" type="submit" disabled={busy} style={{width:"100%"}}>{busy ? "AGUARDE..." : sent ? "CONFIRMAR CÓDIGO" : "ENVIAR CÓDIGO"}</button>
-      </form>{message && <p className="notice" role="status">{message}</p>}
-      {sent && <button className="btn secondary" style={{marginTop:12}} onClick={()=>{setSent(false);setToken("");setMessage("");}}>ALTERAR E-MAIL</button>}
-      <p className="notice">A autenticação usa código temporário por e-mail. Nunca compartilhe seu código de acesso.</p></div>
-    </section></main>;
+  return <main className="shell">
+    <header className="nav"><a className="brand" href="/">YP <small>BARBER</small></a><a className="navlinks" href="/">Voltar</a></header>
+    <section className="page">
+      <div className="eyebrow">Acesso seguro do cliente</div>
+      <h1>Entre na sua <span className="gold">conta.</span></h1>
+      <div className="panel">
+        <button className="btn secondary" type="button" onClick={continueWithGoogle} disabled={busy} style={{width:"100%",marginBottom:18}}>
+          {busy ? "AGUARDE..." : "CONTINUAR COM GOOGLE"}
+        </button>
+        <div className="notice" style={{textAlign:"center",marginBottom:12}}>ou entre com seu e-mail</div>
+        <form onSubmit={sent ? verifyCode : requestCode}>
+          <div className="field"><label htmlFor="email">Seu e-mail</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={sent}/></div>
+          {sent && <div className="field"><label htmlFor="token">Código de 6 dígitos</label><input id="token" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={token} onChange={e=>setToken(e.target.value)}/></div>}
+          <button className="btn primary" type="submit" disabled={busy} style={{width:"100%"}}>{busy ? "AGUARDE..." : sent ? "CONFIRMAR CÓDIGO" : "ENVIAR CÓDIGO"}</button>
+        </form>
+        {message && <p className="notice" role="status">{message}</p>}
+        {sent && <button className="btn secondary" style={{marginTop:12}} onClick={()=>{setSent(false);setToken("");setMessage("");}}>ALTERAR E-MAIL</button>}
+        <p className="notice">Nunca compartilhe seu código de acesso. O login Google depende da ativação do provedor no Supabase.</p>
+      </div>
+    </section>
+  </main>;
 }

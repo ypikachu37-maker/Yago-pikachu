@@ -317,7 +317,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_app_permission: {
+        Args: { p_permission: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "customer" | "barber" | "reception" | "owner" | "administrator"

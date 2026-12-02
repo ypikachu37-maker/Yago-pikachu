@@ -131,24 +131,33 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          deactivated_at: string | null
           full_name: string
           id: string
+          is_active: boolean
+          last_seen_at: string | null
           phone: string | null
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
         Insert: {
           created_at?: string
+          deactivated_at?: string | null
           full_name: string
           id: string
+          is_active?: boolean
+          last_seen_at?: string | null
           phone?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
         }
         Update: {
           created_at?: string
+          deactivated_at?: string | null
           full_name?: string
           id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
           phone?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string

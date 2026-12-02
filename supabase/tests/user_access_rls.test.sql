@@ -262,6 +262,9 @@ select ok(
   and has_function_privilege('service_role','public.set_role_availability(public.app_role,boolean,uuid)','EXECUTE'),
   'funções administrativas são acessíveis ao serviço do servidor'
 );
+reset role;
+select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+set local role service_role;
 
 -- Invitation registration is atomic: duplicate email failure leaves the profile untouched.
 select throws_ok(

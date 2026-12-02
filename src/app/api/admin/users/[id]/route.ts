@@ -21,7 +21,11 @@ export async function PATCH(request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Esta conta não pode ser alterada por esta operação." }, { status: 409 });
     }
 
-    if (target.role === "owner" && (Object.keys(input).some((key) => key !== "is_active") || typeof input.is_active !== "boolean")) {\n      return NextResponse.json({ error: "A conta de proprietário só permite alteração de status por outro proprietário com MFA." }, { status: 409 });\n    }\n\n    const changes: Record<string, unknown> = {};
+    if (target.role === "owner" && (Object.keys(input).some((key) => key !== "is_active") || typeof input.is_active !== "boolean")) {
+      return NextResponse.json({ error: "A conta de proprietário só permite alteração de status por outro proprietário com MFA." }, { status: 409 });
+    }
+
+    const changes: Record<string, unknown> = {};
     if (Object.hasOwn(input, "full_name")) {
       const name = String(input.full_name ?? "").trim();
       if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "Nome deve ter entre 2 e 120 caracteres." }, { status: 400 });

@@ -6,9 +6,11 @@ cleanup() {
   psql "$DB_URL" -v ON_ERROR_STOP=1 >/dev/null 2>&1 <<'SQL' || true
 drop trigger if exists zz_test_delay_owner_updates on public.profiles;
 drop function if exists public.test_delay_owner_updates();
+alter table public.profiles disable trigger profiles_owner_limits;
 delete from auth.users
 where id between '10000000-0000-4000-8000-000000000100'::uuid
              and '10000000-0000-4000-8000-00000000010a'::uuid;
+alter table public.profiles enable trigger profiles_owner_limits;
 SQL
 }
 trap cleanup EXIT

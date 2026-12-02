@@ -1,3 +1,4 @@
+import Link from "next/link";
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -41,7 +42,7 @@ export default function RedefinirSenhaPage() {
   }
 
   return <main className="shell">
-    <header className="nav"><a className="brand" href="/">YP <small>BARBER</small></a><a className="navlinks" href="/entrar">Voltar</a></header>
+    <header className="nav"><Link className="brand" href="/">YP <small>BARBER</small></Link><Link className="navlinks" href="/entrar">Voltar</Link></header>
     <section className="page">
       <div className="eyebrow">Segurança da conta</div>
       <h1>Redefinir <span className="gold">senha.</span></h1>

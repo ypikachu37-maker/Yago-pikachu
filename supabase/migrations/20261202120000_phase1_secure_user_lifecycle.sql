@@ -32,7 +32,14 @@ begin
 
   if tg_op = 'UPDATE' and old.role = 'owner'::public.app_role
      and new.role is distinct from old.role then
-    raise exception 'A função de proprietário não pode ser rebaixada.';
+    if old.is_active or not exists (
+      select 1 from public.user_invitations i
+      where i.auth_user_id = old.id
+        and i.intended_role = 'owner'::public.app_role
+        and i.status in ('expired', 'revoked')
+    ) then
+      raise exception 'A função de proprietário não pode ser rebaixada.';
+    end if;
   end if;
 
   if new.role = 'owner'::public.app_role and new.is_active then

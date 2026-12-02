@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(44);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -274,6 +274,12 @@ select is(
   (select role::text from public.profiles where id='10000000-0000-4000-8000-000000000012'),
   'customer',
   'falha no convite não altera parcialmente a função do perfil'
+);
+select throws_ok(
+  'select public.register_user_invitation(''10000000-0000-4000-8000-000000000012'',''duplicate-invite@test.invalid'',''Convite Duplicado'',''barber''::public.app_role,''10000000-0000-4000-8000-000000000002'')',
+  'P0001',
+  'Somente proprietário ativo pode enviar convites de equipe.',
+  'barbeiro não consegue criar convites de equipe'
 );
 select throws_ok(
   'select public.register_user_invitation(''10000000-0000-4000-8000-000000000012'',''duplicate-invite@test.invalid'',''Convite Duplicado'',''administrator''::public.app_role,''10000000-0000-4000-8000-000000000005'')',

@@ -1,3 +1,4 @@
+import Link from "next/link";
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -75,7 +76,7 @@ export default function EntrarPage() {
   }
 
   return <main className="shell">
-    <header className="nav"><a className="brand" href="/">YP <small>BARBER</small></a><a className="navlinks" href="/">Voltar</a></header>
+    <header className="nav"><Link className="brand" href="/">YP <small>BARBER</small></Link><Link className="navlinks" href="/">Voltar</Link></header>
     <section className="page">
       <div className="eyebrow">Acesso seguro do cliente</div>
       <h1>Entre na sua <span className="gold">conta.</span></h1>

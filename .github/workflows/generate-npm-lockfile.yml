@@ -20,6 +20,7 @@ on:
       - src/app/api/admin/users/route.ts
       - src/app/api/auth/bootstrap-owner/route.ts
       - tests/**
+      - supabase/config.toml
       - supabase/migrations/**
       - supabase/tests/**
   workflow_dispatch:

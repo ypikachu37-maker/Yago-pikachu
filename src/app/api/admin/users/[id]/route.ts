@@ -63,6 +63,14 @@ export async function PATCH(request: NextRequest, context: Context) {
     }
 
     const nextActive = typeof input.is_active === "boolean" ? input.is_active : target.is_active;
+    if (target.role === "administrator" && nextActive && !target.is_active) {
+      const { data: availability, error: availabilityError } = await admin.from("role_availability")
+        .select("enabled").eq("role", "administrator").single();
+      if (availabilityError) throw availabilityError;
+      if (!availability?.enabled) {
+        return NextResponse.json({ error: "O proprietário precisa habilitar a função de administrador antes da ativação." }, { status: 409 });
+      }
+    }
     if (nextActive !== target.is_active) {
       if (target.role === "owner" && !nextActive) {
         const { count, error } = await admin.from("profiles").select("id", { count: "exact", head: true })

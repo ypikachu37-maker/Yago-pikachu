@@ -233,6 +233,12 @@ begin
   end if;
 
   if lower(v_invitation.email) <> lower(coalesce(p_email, '')) then
+    update public.user_invitations set status = 'revoked' where id = v_invitation.id;
+    update public.profiles set is_active = false, deactivated_at = now()
+      where id = p_auth_user_id;
+    insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+    values (v_invitation.invited_by, p_auth_user_id, 'user.invitation.email_mismatch',
+            jsonb_build_object('invitation_id', v_invitation.id, 'expected_email', v_invitation.email));
     return jsonb_build_object('status', 'email_mismatch');
   end if;
 

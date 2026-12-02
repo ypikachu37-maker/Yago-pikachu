@@ -15,6 +15,19 @@ export async function expirePendingInvitations(admin: AdminClient) {
     const userId = invitation.auth_user_id;
     expiredIds.push(userId);
 
+    const { data: profile, error: profileReadError } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (profileReadError) throw profileReadError;
+    if (profile?.role === "owner") {
+      const { error: demotionError } = await admin.from("profiles").update({
+        role: "customer", is_active: false, deactivated_at: new Date().toISOString(),
+      }).eq("id", userId);
+      if (demotionError) {
+        console.error("Expired unaccepted owner invitation could not be neutralized", { userId, message: demotionError.message });
+        await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+        continue;
+      }
+    }
+
     const { error: barberError } = await admin.from("barbers").delete().eq("id", userId);
     if (barberError) {
       console.error("Invitation expiry could not remove inactive barber row", { userId, message: barberError.message });

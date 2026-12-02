@@ -321,6 +321,28 @@ export type Database = {
         Args: { p_permission: string }
         Returns: boolean
       }
+      register_user_invitation: {
+        Args: {
+          p_auth_user_id: string
+          p_email: string
+          p_full_name: string
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_invited_by: string | null
+        }
+        Returns: string
+      }
+      complete_user_invitation: {
+        Args: { p_auth_user_id: string; p_email: string }
+        Returns: Json
+      }
+      expire_pending_user_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: { invitation_id: string; auth_user_id: string | null }[]
+      }
+      revoke_pending_user_invitation: {
+        Args: { p_invitation_id: string; p_actor_id: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "customer" | "barber" | "reception" | "owner" | "administrator"

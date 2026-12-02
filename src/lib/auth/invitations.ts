@@ -66,8 +66,22 @@ export async function createUserInvitation(input: {
     data: { full_name: fullName },
     ...(input.redirectTo ? { redirectTo: input.redirectTo } : {}),
   });
-  if (error) throw error;
-  if (!data.user) throw new Error("O provedor não retornou o usuário convidado.");
+  if (error) {
+    await admin.from("access_audit_logs").insert({
+      actor_id: input.invitedBy,
+      action: "user.invitation.send_failed",
+      details: { email, role: input.role, error: error.message },
+    });
+    throw error;
+  }
+  if (!data.user) {
+    await admin.from("access_audit_logs").insert({
+      actor_id: input.invitedBy,
+      action: "user.invitation.send_failed",
+      details: { email, role: input.role, error: "No Auth user returned" },
+    });
+    throw new Error("O provedor não retornou o usuário convidado.");
+  }
 
   const { data: invitationId, error: registrationError } = await admin.rpc("register_user_invitation", {
     p_auth_user_id: data.user.id,

@@ -8,6 +8,10 @@ import {
 
 const allowedRoles = ["owner", "administrator", "barber", "reception"] as const;
 type StaffRole = (typeof allowedRoles)[number];
+const validEmail=(email:string)=>{
+  const parts=email.split("@");
+  return parts.length===2&&parts[0].length>0&&parts[1].includes(".")&&![...email].some(c=>c.charCodeAt(0)<=32);
+};
 
 export async function GET() {
   try {
@@ -33,7 +37,7 @@ export async function POST(request: NextRequest) {
     const email = String(body.email ?? "").trim().toLowerCase();
     const fullName = String(body.full_name ?? "").trim();
     const role = String(body.role ?? "") as StaffRole;
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
+    if (!validEmail(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
       return NextResponse.json({ error: "Informe nome, e-mail e função válidos." }, { status: 400 });
     }
 

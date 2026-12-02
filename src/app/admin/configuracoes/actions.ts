@@ -5,16 +5,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createStaffInvitation } from "@/lib/auth/invitation-service.mjs";
 const v=(f:FormData,k:string)=>String(f.get(k)??"").trim();
 const bad=(s:string):never=>{throw new Error(s)};
+const validEmail=(email:string)=>{
+ const parts=email.split("@");
+ return parts.length===2&&parts[0].length>0&&parts[1].includes(".")&&![...email].some(c=>c.charCodeAt(0)<=32);
+};
+const siteUrl=(configuredSiteUrl:string)=>configuredSiteUrl.endsWith("/")?configuredSiteUrl.slice(0,-1):configuredSiteUrl;
 const refresh=()=>{revalidatePath("/admin");revalidatePath("/admin/configuracoes");revalidatePath("/agendar")};
 export async function createBarber(f:FormData){
  const {user}=await requireOwnerAal2();
  const email=v(f,"email").toLowerCase(),name=v(f,"display_name");
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||name.length<2||name.length>120) bad("Informe nome e e-mail válidos.");
+ if(!validEmail(email)||name.length<2||name.length>120) bad("Informe nome e e-mail válidos.");
  const db=createAdminClient();
- const siteUrl=process.env.NEXT_PUBLIC_SITE_URL?.replace(/\\/$/,"");
+ const configuredSiteUrl=process.env.NEXT_PUBLIC_SITE_URL??"";
  await createStaffInvitation({
   admin:db,email,fullName:name,role:"barber",invitedBy:user.id,
-  redirectTo:siteUrl?siteUrl+"/auth/callback?next=/admin":undefined,
+  redirectTo:siteUrl(configuredSiteUrl)?siteUrl(configuredSiteUrl)+"/auth/callback?next=/admin":undefined,
  });
  refresh();
 }

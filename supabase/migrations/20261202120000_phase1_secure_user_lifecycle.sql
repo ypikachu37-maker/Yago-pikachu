@@ -1,0 +1,369 @@
+-- Phase 1: atomic invitation lifecycle and serialized owner capacity.
+-- All routines are service-role only; application authorization remains in server routes.
+
+create or replace function public.lock_owner_capacity()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(20261202, 1);
+end;
+$$;
+revoke all on function public.lock_owner_capacity() from public, anon, authenticated;
+
+create or replace function public.enforce_owner_account_limits()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_active_others integer := 0;
+  v_pending_others integer := 0;
+begin
+  if tg_op = 'DELETE' then
+    if old.role = 'owner'::public.app_role then
+      raise exception 'Contas de proprietário não podem ser excluídas; bloqueie o acesso se necessário.';
+    end if;
+    return old;
+  end if;
+
+  if tg_op = 'UPDATE' and old.role = 'owner'::public.app_role
+     and new.role is distinct from old.role then
+    raise exception 'A função de proprietário não pode ser rebaixada.';
+  end if;
+
+  if new.role = 'owner'::public.app_role and new.is_active then
+    perform public.lock_owner_capacity();
+
+    select count(*) into v_active_others
+      from public.profiles p
+      where p.role = 'owner'::public.app_role
+        and p.is_active
+        and (tg_op <> 'UPDATE' or p.id <> new.id);
+
+    select count(*) into v_pending_others
+      from public.user_invitations i
+      where i.intended_role = 'owner'::public.app_role
+        and i.status = 'pending'
+        and i.expires_at > now()
+        and i.auth_user_id is distinct from new.id;
+
+    if v_active_others + v_pending_others >= 2 then
+      raise exception 'Limite máximo de dois proprietários ativos ou convidados atingido.';
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE'
+     and old.role = 'owner'::public.app_role
+     and old.is_active
+     and not new.is_active then
+    perform public.lock_owner_capacity();
+    select count(*) into v_active_others
+      from public.profiles p
+      where p.role = 'owner'::public.app_role
+        and p.is_active
+        and p.id <> old.id;
+    if v_active_others < 1 then
+      raise exception 'O único proprietário ativo não pode ser bloqueado.';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+create or replace function public.enforce_owner_invitation_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_active_owners integer := 0;
+  v_pending_others integer := 0;
+begin
+  if new.intended_role = 'owner'::public.app_role
+     and new.status = 'pending'
+     and new.expires_at > now() then
+    perform public.lock_owner_capacity();
+
+    select count(*) into v_active_owners
+      from public.profiles p
+      where p.role = 'owner'::public.app_role and p.is_active;
+
+    select count(*) into v_pending_others
+      from public.user_invitations i
+      where i.intended_role = 'owner'::public.app_role
+        and i.status = 'pending'
+        and i.expires_at > now()
+        and (tg_op <> 'UPDATE' or i.id <> new.id);
+
+    if v_active_owners + v_pending_others >= 2 then
+      raise exception 'Limite máximo de dois proprietários ativos ou convidados atingido.';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists user_invitations_owner_capacity on public.user_invitations;
+create trigger user_invitations_owner_capacity
+before insert or update on public.user_invitations
+for each row execute function public.enforce_owner_invitation_capacity();
+
+create or replace function public.register_user_invitation(
+  p_auth_user_id uuid,
+  p_email text,
+  p_full_name text,
+  p_role public.app_role,
+  p_invited_by uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invitation_id uuid;
+begin
+  if p_role not in ('owner'::public.app_role, 'administrator'::public.app_role,
+                    'barber'::public.app_role, 'reception'::public.app_role) then
+    raise exception 'Função de convite inválida.';
+  end if;
+  if p_email is null or lower(trim(p_email)) = ''
+     or p_full_name is null or char_length(trim(p_full_name)) not between 2 and 120 then
+    raise exception 'Nome e e-mail do convite são obrigatórios.';
+  end if;
+
+  if not exists (
+    select 1 from public.role_availability ra
+    where ra.role = p_role and ra.enabled
+  ) then
+    raise exception 'Esta função está desabilitada pelo proprietário.';
+  end if;
+
+  if p_role = 'owner'::public.app_role then
+    perform public.lock_owner_capacity();
+    if p_invited_by is null then
+      if exists (select 1 from public.profiles p where p.role = 'owner'::public.app_role)
+         or exists (select 1 from public.user_invitations i
+                    where i.intended_role = 'owner'::public.app_role and i.status = 'pending') then
+        raise exception 'A configuração inicial do proprietário já foi iniciada.';
+      end if;
+    elsif not exists (
+      select 1 from public.profiles p
+      where p.id = p_invited_by and p.role = 'owner'::public.app_role and p.is_active
+    ) then
+      raise exception 'Somente um proprietário ativo pode convidar outro proprietário.';
+    end if;
+  elsif p_invited_by is null then
+    raise exception 'Convites de equipe exigem um proprietário responsável.';
+  end if;
+
+  insert into public.user_invitations(email, intended_role, invited_by, auth_user_id, status)
+  values (lower(trim(p_email)), p_role, p_invited_by, p_auth_user_id, 'pending')
+  returning id into v_invitation_id;
+
+  update public.profiles
+     set full_name = trim(p_full_name),
+         role = p_role,
+         is_active = false,
+         deactivated_at = now()
+   where id = p_auth_user_id;
+
+  if not found then
+    raise exception 'O perfil do Auth não foi criado; convite cancelado.';
+  end if;
+
+  if p_role = 'barber'::public.app_role then
+    insert into public.barbers(id, display_name, active, can_call_customers, commission_percent)
+    values (p_auth_user_id, trim(p_full_name), false, false, 0)
+    on conflict (id) do update
+      set display_name = excluded.display_name,
+          active = false,
+          can_call_customers = false;
+  end if;
+
+  insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+  values (p_invited_by, p_auth_user_id, 'user.invited',
+          jsonb_build_object('email', lower(trim(p_email)), 'role', p_role::text,
+                             'invitation_id', v_invitation_id));
+
+  return v_invitation_id;
+end;
+$$;
+
+create or replace function public.complete_user_invitation(
+  p_auth_user_id uuid,
+  p_email text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invitation public.user_invitations%rowtype;
+  v_activate boolean := false;
+  v_active_owners integer := 0;
+begin
+  select * into v_invitation
+    from public.user_invitations i
+    where i.auth_user_id = p_auth_user_id
+    order by i.created_at desc
+    limit 1
+    for update;
+
+  if not found then
+    return jsonb_build_object('status', 'no_invitation');
+  end if;
+
+  if v_invitation.status <> 'pending' then
+    return jsonb_build_object('status', v_invitation.status);
+  end if;
+
+  if lower(v_invitation.email) <> lower(coalesce(p_email, '')) then
+    return jsonb_build_object('status', 'email_mismatch');
+  end if;
+
+  if v_invitation.expires_at <= now() then
+    update public.user_invitations set status = 'expired' where id = v_invitation.id;
+    update public.profiles set is_active = false, deactivated_at = now()
+      where id = p_auth_user_id;
+    insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+    values (v_invitation.invited_by, p_auth_user_id, 'user.invitation.expired',
+            jsonb_build_object('invitation_id', v_invitation.id, 'role', v_invitation.intended_role::text));
+    return jsonb_build_object('status', 'expired');
+  end if;
+
+  if not exists (
+    select 1 from public.role_availability ra
+    where ra.role = v_invitation.intended_role and ra.enabled
+  ) then
+    update public.user_invitations set status = 'revoked' where id = v_invitation.id;
+    update public.profiles set is_active = false, deactivated_at = now()
+      where id = p_auth_user_id;
+    insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+    values (v_invitation.invited_by, p_auth_user_id, 'user.invitation.role_disabled',
+            jsonb_build_object('invitation_id', v_invitation.id, 'role', v_invitation.intended_role::text));
+    return jsonb_build_object('status', 'revoked');
+  end if;
+
+  if v_invitation.intended_role in ('barber'::public.app_role, 'reception'::public.app_role) then
+    v_activate := true;
+  elsif v_invitation.intended_role = 'owner'::public.app_role
+        and v_invitation.invited_by is null
+        and lower(p_email) = 'ravelray432@gmail.com' then
+    perform public.lock_owner_capacity();
+    select count(*) into v_active_owners
+      from public.profiles p
+      where p.role = 'owner'::public.app_role and p.is_active and p.id <> p_auth_user_id;
+    v_activate := v_active_owners = 0;
+  end if;
+
+  update public.profiles
+     set role = v_invitation.intended_role,
+         is_active = v_activate,
+         deactivated_at = case when v_activate then null else now() end
+   where id = p_auth_user_id;
+
+  if not found then
+    raise exception 'Perfil do usuário não encontrado durante a ativação.';
+  end if;
+
+  update public.user_invitations
+     set status = 'accepted', accepted_at = now()
+   where id = v_invitation.id;
+
+  insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+  values (v_invitation.invited_by, p_auth_user_id,
+          case when v_activate then 'user.invitation.accepted'
+               else 'user.invitation.accepted_pending_activation' end,
+          jsonb_build_object('invitation_id', v_invitation.id,
+                             'role', v_invitation.intended_role::text,
+                             'active', v_activate));
+
+  return jsonb_build_object('status', 'accepted', 'active', v_activate,
+                            'role', v_invitation.intended_role::text);
+end;
+$$;
+
+create or replace function public.expire_pending_user_invitations()
+returns table(invitation_id uuid, auth_user_id uuid)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invitation record;
+begin
+  for v_invitation in
+    select i.id, i.auth_user_id, i.invited_by, i.email, i.intended_role
+      from public.user_invitations i
+      where i.status = 'pending' and i.expires_at <= now()
+      for update skip locked
+  loop
+    update public.user_invitations set status = 'expired' where id = v_invitation.id;
+    update public.profiles set is_active = false, deactivated_at = now()
+      where id = v_invitation.auth_user_id;
+    insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+    values (v_invitation.invited_by, v_invitation.auth_user_id, 'user.invitation.expired',
+            jsonb_build_object('invitation_id', v_invitation.id,
+                               'email', v_invitation.email,
+                               'role', v_invitation.intended_role::text));
+    invitation_id := v_invitation.id;
+    auth_user_id := v_invitation.auth_user_id;
+    return next;
+  end loop;
+end;
+$$;
+
+create or replace function public.revoke_pending_user_invitation(
+  p_invitation_id uuid,
+  p_actor_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invitation public.user_invitations%rowtype;
+begin
+  select * into v_invitation
+    from public.user_invitations i
+    where i.id = p_invitation_id
+    for update;
+  if not found or v_invitation.status <> 'pending' then
+    raise exception 'Convite não está pendente ou já foi processado.';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_actor_id and p.role = 'owner'::public.app_role and p.is_active
+  ) then
+    raise exception 'Responsável pelo cancelamento não é um proprietário ativo.';
+  end if;
+
+  update public.user_invitations set status = 'revoked' where id = p_invitation_id;
+  update public.profiles set is_active = false, deactivated_at = now()
+    where id = v_invitation.auth_user_id;
+  insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+  values (p_actor_id, v_invitation.auth_user_id, 'user.invitation.revoked',
+          jsonb_build_object('invitation_id', p_invitation_id,
+                             'email', v_invitation.email,
+                             'role', v_invitation.intended_role::text));
+  return v_invitation.auth_user_id;
+end;
+$$;
+
+revoke all on function public.register_user_invitation(uuid,text,text,public.app_role,uuid) from public, anon, authenticated;
+revoke all on function public.complete_user_invitation(uuid,text) from public, anon, authenticated;
+revoke all on function public.expire_pending_user_invitations() from public, anon, authenticated;
+revoke all on function public.revoke_pending_user_invitation(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.register_user_invitation(uuid,text,text,public.app_role,uuid) to service_role;
+grant execute on function public.complete_user_invitation(uuid,text) to service_role;
+grant execute on function public.expire_pending_user_invitations() to service_role;
+grant execute on function public.revoke_pending_user_invitation(uuid,uuid) to service_role;

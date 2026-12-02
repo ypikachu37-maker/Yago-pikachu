@@ -11,6 +11,8 @@ on:
       - src/lib/arrival-code.ts
       - src/lib/arrival-code-core.mjs
       - src/lib/arrival-code-core.d.mts
+      - src/lib/auth/**
+      - src/app/auth/callback/route.ts
       - tests/**
       - supabase/migrations/**
       - supabase/tests/**

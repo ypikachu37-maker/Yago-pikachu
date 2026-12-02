@@ -347,6 +347,10 @@ export type Database = {
         Args: { p_user_id: string; p_actor_id: string; p_permissions: Json }
         Returns: undefined
       }
+      set_role_availability: {
+        Args: { p_role: Database["public"]["Enums"]["app_role"]; p_enabled: boolean; p_actor_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "customer" | "barber" | "reception" | "owner" | "administrator"

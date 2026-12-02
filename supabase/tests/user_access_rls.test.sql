@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(45);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -312,6 +312,14 @@ reset role;
 -- Expired and revoked invitations cannot activate accounts.
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+set local role service_role;
+select is(
+  (select count(*)::int from public.expire_pending_user_invitations()
+   where auth_user_id='10000000-0000-4000-8000-000000000010'),
+  1,
+  'rotina de expiração identifica e processa convites vencidos'
+);
+reset role;
 select is(
   public.complete_user_invitation('10000000-0000-4000-8000-000000000010','expired-invite@test.invalid')->>'status',
   'expired',

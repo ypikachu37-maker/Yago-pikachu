@@ -59,7 +59,7 @@ begin
         and i.auth_user_id is distinct from new.id;
 
     if v_active_others + v_pending_others >= 2 then
-      raise exception 'Limite máximo de dois proprietários ativos ou convidados atingido.';
+      raise exception 'Limite máximo de dois proprietários atingido.';
     end if;
   end if;
 
@@ -109,7 +109,7 @@ begin
         and (tg_op <> 'UPDATE' or i.id <> new.id);
 
     if v_active_owners + v_pending_others >= 2 then
-      raise exception 'Limite máximo de dois proprietários ativos ou convidados atingido.';
+      raise exception 'Limite máximo de dois proprietários atingido.';
     end if;
   end if;
   return new;

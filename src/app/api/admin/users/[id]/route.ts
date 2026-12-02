@@ -19,26 +19,39 @@ export async function PATCH(request: NextRequest, context: Context) {
   try {
     const { user: actor } = await requireOwnerAal2();
     actorId = actor.id;
+    admin = createAdminClient();
     const { id } = await context.params;
     targetId = id;
-    if (id === actor.id) return NextResponse.json({ error: "Não é permitido alterar a própria conta por esta tela." }, { status: 409 });
+    if (id === actor.id) {
+      await admin.from("access_audit_logs").insert({
+        actor_id: actor.id, target_user_id: id, action: "access.denied.self_account_edit",
+        details: { route: "/api/admin/users/[id]" },
+      });
+      return NextResponse.json({ error: "Não é permitido alterar a própria conta por esta tela." }, { status: 409 });
+    }
 
     const body: unknown = await request.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
     }
     const input = body as Record<string, unknown>;
-    admin = createAdminClient();
-
     const { data: profile, error: targetError } = await admin.from("profiles")
       .select("id,full_name,role,is_active,deactivated_at").eq("id", id).single();
     if (targetError) throw targetError;
     if (!profile || profile.role === "customer") {
+      await admin.from("access_audit_logs").insert({
+        actor_id: actor.id, target_user_id: id, action: "access.denied.user_profile_edit",
+        details: { reason: "target account is not manageable by this operation" },
+      });
       return NextResponse.json({ error: "Esta conta não pode ser alterada por esta operação." }, { status: 409 });
     }
     target = profile as TargetProfile;
 
     if (target.role === "owner" && (Object.keys(input).some((key) => key !== "is_active") || typeof input.is_active !== "boolean")) {
+      await admin.from("access_audit_logs").insert({
+        actor_id: actor.id, target_user_id: id, action: "access.denied.owner_profile_change",
+        details: { attempted_fields: Object.keys(input) },
+      });
       return NextResponse.json({ error: "A conta de proprietário só permite alteração de status por outro proprietário com MFA." }, { status: 409 });
     }
 
@@ -56,7 +69,13 @@ export async function PATCH(request: NextRequest, context: Context) {
       if (role !== target.role) {
         const { data: available, error } = await admin.from("role_availability").select("enabled").eq("role", role).single();
         if (error) throw error;
-        if (!available?.enabled) return NextResponse.json({ error: "Esta função está desabilitada." }, { status: 409 });
+        if (!available?.enabled) {
+          await admin.from("access_audit_logs").insert({
+            actor_id: actor.id, target_user_id: id, action: "access.denied.disabled_role_assignment",
+            details: { attempted_role: role },
+          });
+          return NextResponse.json({ error: "Esta função está desabilitada." }, { status: 409 });
+        }
       }
       changes.role = role;
     }
@@ -70,6 +89,10 @@ export async function PATCH(request: NextRequest, context: Context) {
         .select("enabled").eq("role", "administrator").single();
       if (availabilityError) throw availabilityError;
       if (!availability?.enabled) {
+        await admin.from("access_audit_logs").insert({
+          actor_id: actor.id, target_user_id: id, action: "access.denied.disabled_administrator_activation",
+          details: { role: target.role },
+        });
         return NextResponse.json({ error: "O proprietário precisa habilitar a função de administrador antes da ativação." }, { status: 409 });
       }
     }

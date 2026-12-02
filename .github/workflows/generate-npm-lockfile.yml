@@ -41,6 +41,11 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Verify local CLI command options
+        run: |
+          supabase start --help
+          supabase db reset --help
+          supabase test db --help
       - name: Start isolated local Supabase stack
         run: supabase start
       - name: Apply migrations only to the disposable local database

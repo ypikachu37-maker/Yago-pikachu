@@ -1,0 +1,98 @@
+import "server-only";
+import type { Database } from "@/types/database";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+type StaffRole = Exclude<Database["public"]["Enums"]["app_role"], "customer">;
+
+export async function expirePendingInvitations(admin: AdminClient) {
+  const { data, error } = await admin.rpc("expire_pending_user_invitations");
+  if (error) throw error;
+
+  const expiredIds: string[] = [];
+  for (const invitation of data ?? []) {
+    if (!invitation.auth_user_id) continue;
+    const userId = invitation.auth_user_id;
+    expiredIds.push(userId);
+
+    const { error: barberError } = await admin.from("barbers").delete().eq("id", userId);
+    if (barberError) {
+      console.error("Invitation expiry could not remove inactive barber row", { userId, message: barberError.message });
+    }
+
+    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+    if (deleteError) {
+      await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+      await admin.from("profiles").update({ is_active: false, deactivated_at: new Date().toISOString() }).eq("id", userId);
+      await admin.from("access_audit_logs").insert({
+        target_user_id: userId,
+        action: "user.invitation.expiry_cleanup_failed",
+        details: { invitation_id: invitation.invitation_id, error: deleteError.message },
+      });
+      console.error("CRITICAL: expired invitation identity could not be removed and was disabled", {
+        userId, message: deleteError.message,
+      });
+    }
+  }
+  return expiredIds;
+}
+
+export async function createUserInvitation(input: {
+  email: string;
+  fullName: string;
+  role: StaffRole;
+  invitedBy: string | null;
+  redirectTo?: string;
+}) {
+  const admin = createAdminClient();
+  await expirePendingInvitations(admin);
+
+  const email = input.email.trim().toLowerCase();
+  const fullName = input.fullName.trim();
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+    data: { full_name: fullName },
+    ...(input.redirectTo ? { redirectTo: input.redirectTo } : {}),
+  });
+  if (error) throw error;
+  if (!data.user) throw new Error("O provedor não retornou o usuário convidado.");
+
+  const { data: invitationId, error: registrationError } = await admin.rpc("register_user_invitation", {
+    p_auth_user_id: data.user.id,
+    p_email: email,
+    p_full_name: fullName,
+    p_role: input.role,
+    p_invited_by: input.invitedBy,
+  });
+
+  if (registrationError || !invitationId) {
+    const { error: cleanupError } = await admin.auth.admin.deleteUser(data.user.id);
+    if (cleanupError) {
+      await admin.auth.admin.updateUserById(data.user.id, { ban_duration: "876000h" });
+      await admin.from("profiles").update({ is_active: false, deactivated_at: new Date().toISOString() })
+        .eq("id", data.user.id);
+      await admin.from("access_audit_logs").insert({
+        actor_id: input.invitedBy,
+        target_user_id: data.user.id,
+        action: "user.invitation.rollback_failed",
+        details: {
+          email,
+          role: input.role,
+          registration_error: registrationError?.message ?? "No invitation id returned",
+          cleanup_error: cleanupError.message,
+        },
+      });
+      console.error("CRITICAL: invitation compensation failed; Auth identity was banned", {
+        userId: data.user.id, message: cleanupError.message,
+      });
+    } else {
+      await admin.from("access_audit_logs").insert({
+        actor_id: input.invitedBy,
+        action: "user.invitation.creation_rolled_back",
+        details: { email, role: input.role, reason: registrationError?.message ?? "No invitation id returned" },
+      });
+    }
+    throw new Error(registrationError?.message ?? "O registro do convite não foi confirmado.");
+  }
+
+  return { userId: data.user.id, invitationId };
+}

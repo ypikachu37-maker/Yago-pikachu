@@ -33,7 +33,7 @@ export function UserPermissionsEditor({ userId, role, active }: Props) {
         .map(item => [item.permission_key, item.enabled])));
     }).catch(error => { if (alive) setMessage(error instanceof Error ? error.message : "Falha ao carregar."); });
     return () => { alive = false; };
-  }, [expanded, catalog.length, userId]);
+  }, [expanded, catalog.length, userId, role]);
 
   async function save() {
     setBusy(true); setMessage("");

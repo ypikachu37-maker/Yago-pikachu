@@ -66,7 +66,8 @@ jobs:
         run: supabase test db
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop
+        run: |
+          if command -v supabase >/dev/null 2>&1; then supabase stop; else echo "Supabase CLI was not installed; no local stack was started."; fi
       - name: Commit generated lockfile
         run: |
           if git diff --quiet -- package-lock.json; then

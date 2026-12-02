@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test",
-    "test:owner-concurrency": "node scripts/test-owner-capacity-concurrency.mjs"
+    "test:owner-concurrency": "node scripts/owner-capacity-concurrency.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.7.0",

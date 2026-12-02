@@ -9,6 +9,15 @@ export async function requireUser() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/entrar");
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_active")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!profile?.is_active) {
+    await supabase.auth.signOut();
+    redirect("/entrar?motivo=conta-inativa");
+  }
   return { supabase, user };
 }
 

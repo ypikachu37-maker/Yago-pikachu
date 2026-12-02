@@ -16,10 +16,10 @@ export async function requireRole(allowedRoles: AppRole[]) {
   const { supabase, user } = await requireUser();
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role,is_active")
     .eq("id", user.id)
     .single();
-  if (error || !profile || !allowedRoles.includes(profile.role)) redirect("/");
+  if (error || !profile || !profile.is_active || !allowedRoles.includes(profile.role)) redirect("/");
   return { supabase, user, profile };
 }
 

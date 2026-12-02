@@ -53,9 +53,11 @@ export async function PATCH(request: NextRequest, context: Context) {
       if (typeof role !== "string" || !roles.includes(role as typeof roles[number])) {
         return NextResponse.json({ error: "Função inválida. Proprietários não podem ser promovidos por esta operação." }, { status: 400 });
       }
-      const { data: available, error } = await admin.from("role_availability").select("enabled").eq("role", role).single();
-      if (error) throw error;
-      if (!available?.enabled) return NextResponse.json({ error: "Esta função está desabilitada." }, { status: 409 });
+      if (role !== target.role) {
+        const { data: available, error } = await admin.from("role_availability").select("enabled").eq("role", role).single();
+        if (error) throw error;
+        if (!available?.enabled) return NextResponse.json({ error: "Esta função está desabilitada." }, { status: 409 });
+      }
       changes.role = role;
     }
     if (Object.hasOwn(input, "is_active") && typeof input.is_active !== "boolean") {

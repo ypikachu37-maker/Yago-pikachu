@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rollbackInvitedIdentity } from "@/lib/auth/rollback-invited-identity.mjs";
 
 const OWNER_EMAIL = "ravelray432@gmail.com";
 
@@ -56,13 +57,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, message: "Convite enviado. O proprietário só será ativado após abrir o e-mail e concluir a autenticação." }, { status: 202 });
   } catch (error) {
     if (admin && createdAuthUserId) {
-      await admin.from("user_invitations").delete().eq("auth_user_id", createdAuthUserId);
-      await admin.from("profiles").delete().eq("id", createdAuthUserId);
-      const { error: rollbackError } = await admin.auth.admin.deleteUser(createdAuthUserId);
-      if (rollbackError) {
-        console.error("CRITICAL: first-owner bootstrap rollback could not delete Auth user", {
+      const rollbackFailures = await rollbackInvitedIdentity(admin, createdAuthUserId);
+      if (rollbackFailures.length) {
+        console.error("CRITICAL: first-owner bootstrap rollback was incomplete", {
           userId: createdAuthUserId,
-          rollbackError: rollbackError.message,
+          rollbackFailures,
         });
       }
     }

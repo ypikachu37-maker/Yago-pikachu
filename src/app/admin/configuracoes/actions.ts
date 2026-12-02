@@ -2,19 +2,20 @@
 import { revalidatePath } from "next/cache";
 import { requireOwnerAal2 } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createStaffInvitation } from "@/lib/auth/invitation-service.mjs";
 const v=(f:FormData,k:string)=>String(f.get(k)??"").trim();
 const bad=(s:string):never=>{throw new Error(s)};
 const refresh=()=>{revalidatePath("/admin");revalidatePath("/admin/configuracoes");revalidatePath("/agendar")};
 export async function createBarber(f:FormData){
- await requireOwnerAal2(); const email=v(f,"email").toLowerCase(),name=v(f,"display_name");
- if(!email||!name) bad("Informe nome e e-mail.");
+ const {user}=await requireOwnerAal2();
+ const email=v(f,"email").toLowerCase(),name=v(f,"display_name");
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||name.length<2||name.length>120) bad("Informe nome e e-mail válidos.");
  const db=createAdminClient();
- const {data,error}=await db.auth.admin.inviteUserByEmail(email,{data:{full_name:name},redirectTo:process.env.NEXT_PUBLIC_SITE_URL?process.env.NEXT_PUBLIC_SITE_URL+"/entrar":undefined});
- if(error) bad(error.message);
- const invitedUser=data.user!;
- if(!invitedUser) bad("O convite não retornou usuário.");
- const {error:pe}=await db.from("profiles").update({full_name:name,role:"barber"}).eq("id",invitedUser.id); if(pe) bad(pe.message);
- const {error:be}=await db.from("barbers").insert({id:invitedUser.id,display_name:name,active:false,can_call_customers:false,commission_percent:0}); if(be) bad(be.message);
+ const siteUrl=process.env.NEXT_PUBLIC_SITE_URL?.replace(/\\/$/,"");
+ await createStaffInvitation({
+  admin:db,email,fullName:name,role:"barber",invitedBy:user.id,
+  redirectTo:siteUrl?siteUrl+"/auth/callback?next=/admin":undefined,
+ });
  refresh();
 }
 export async function updateBarber(f:FormData){

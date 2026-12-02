@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireOwnerAal2 } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rollbackInvitedIdentity } from "@/lib/auth/rollback-invited-identity.mjs";
+import {
+  createStaffInvitation,
+  InvitationAlreadyPendingError,
+} from "@/lib/auth/invitation-service.mjs";
 
 const allowedRoles = ["owner", "administrator", "barber", "reception"] as const;
 type StaffRole = (typeof allowedRoles)[number];
@@ -24,19 +27,17 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  let admin: ReturnType<typeof createAdminClient> | undefined;
-  let createdAuthUserId: string | undefined;
   try {
     const { user } = await requireOwnerAal2();
     const body = await request.json();
     const email = String(body.email ?? "").trim().toLowerCase();
     const fullName = String(body.full_name ?? "").trim();
     const role = String(body.role ?? "") as StaffRole;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || fullName.length < 2 || fullName.length > 120 || !allowedRoles.includes(role)) {
       return NextResponse.json({ error: "Informe nome, e-mail e função válidos." }, { status: 400 });
     }
 
-    admin = createAdminClient();
+    const admin = createAdminClient();
     const { data: availability, error: availabilityError } = await admin
       .from("role_availability").select("enabled").eq("role", role).single();
     if (availabilityError) throw availabilityError;
@@ -57,57 +58,20 @@ export async function POST(request: NextRequest) {
     }
 
     const origin = new URL(request.url).origin;
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+    await createStaffInvitation({
+      admin, email, fullName, role, invitedBy: user.id,
       redirectTo: origin + "/auth/callback?next=/admin",
-      data: { full_name: fullName },
     });
-    if (error) throw error;
-    if (!data.user) throw new Error("O provedor não retornou o usuário convidado.");
-    createdAuthUserId = data.user.id;
-
-    const { data: profile, error: profileError } = await admin.from("profiles").update({
-      full_name: fullName, role, is_active: false, deactivated_at: null,
-    }).eq("id", data.user.id).select("id").maybeSingle();
-    if (profileError) throw profileError;
-    if (!profile) throw new Error("O perfil não foi criado pelo gatilho de autenticação; convite revertido.");
-
-    if (role === "barber") {
-      const { error: barberError } = await admin.from("barbers").upsert({
-        id: data.user.id, display_name: fullName, active: false,
-        can_call_customers: false, commission_percent: 0,
-      });
-      if (barberError) throw barberError;
-    }
-
-    const { error: inviteError } = await admin.from("user_invitations").insert({
-      email, intended_role: role, invited_by: user.id, auth_user_id: data.user.id, status: "pending",
-    });
-    if (inviteError) throw inviteError;
-
-    const { error: auditError } = await admin.from("access_audit_logs").insert({
-      actor_id: user.id, target_user_id: data.user.id, action: "user.invited",
-      details: { email, role },
-    });
-    if (auditError) throw auditError;
 
     return NextResponse.json({ ok: true, message: "Convite enviado. A conta será ativada após a confirmação pelo titular." }, { status: 202 });
   } catch (error) {
-    // Auth and Postgres cannot share one transaction. If any DB step fails after
-    // Auth invitation, remove every dependent row and delete the Auth identity.
-    if (admin && createdAuthUserId) {
-      const rollbackFailures = await rollbackInvitedIdentity(admin, createdAuthUserId, { removeBarber: true });
-      if (rollbackFailures.length) {
-        console.error("CRITICAL: invitation rollback was incomplete", {
-          userId: createdAuthUserId,
-          rollbackFailures,
-        });
-      }
+    if (error instanceof InvitationAlreadyPendingError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     const message = error instanceof Error ? error.message : "Não foi possível criar o convite.";
     const missingConfig = message.includes("SUPABASE_SERVICE_ROLE_KEY");
     return NextResponse.json({
-      error: missingConfig ? "Configure SUPABASE_SERVICE_ROLE_KEY no ambiente de servidor da Vercel." : message,
-      rollback: createdAuthUserId ? "A operação foi revertida; se a remoção da identidade Auth falhar, o erro foi registrado no log do servidor." : "Nenhuma identidade foi criada.",
+      error: missingConfig ? "Configure SUPABASE_SERVICE_ROLE_KEY no ambiente de servidor." : message,
     }, { status: missingConfig ? 503 : 500 });
   }
 }

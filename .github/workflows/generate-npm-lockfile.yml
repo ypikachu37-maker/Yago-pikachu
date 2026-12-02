@@ -12,6 +12,7 @@ on:
       - .github/workflows/generate-npm-lockfile.yml
       - package.json
       - src/app/entrar/page.tsx
+      - src/app/admin/configuracoes/actions.ts
       - src/lib/arrival-code.ts
       - src/lib/arrival-code-core.mjs
       - src/lib/arrival-code-core.d.mts

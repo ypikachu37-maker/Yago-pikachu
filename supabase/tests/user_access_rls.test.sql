@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(24);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -16,7 +16,10 @@ insert into auth.users (
   ('10000000-0000-4000-8000-000000000005','authenticated','authenticated','owner-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Teste"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000006','authenticated','authenticated','owner-two@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Dois"}',now(),now(),false,false),
   ('10000000-0000-4000-8000-000000000007','authenticated','authenticated','owner-three@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Proprietário Três"}',now(),now(),false,false),
-  ('10000000-0000-4000-8000-000000000008','authenticated','authenticated','admin-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Administrador Teste"}',now(),now(),false,false);
+  ('10000000-0000-4000-8000-000000000008','authenticated','authenticated','admin-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Administrador Teste"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000009','authenticated','authenticated','reception-test@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Recepção Teste"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000010','authenticated','authenticated','expired-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Expirado"}',now(),now(),false,false),
+  ('10000000-0000-4000-8000-000000000011','authenticated','authenticated','revoked-invite@test.invalid','test-hash',now(),'{"provider":"email","providers":["email"]}','{"full_name":"Convite Revogado"}',now(),now(),false,false);
 
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 update public.profiles
@@ -27,10 +30,13 @@ set role = case id
   when '10000000-0000-4000-8000-000000000006' then 'owner'::public.app_role
   when '10000000-0000-4000-8000-000000000007' then 'owner'::public.app_role
   when '10000000-0000-4000-8000-000000000008' then 'administrator'::public.app_role
+  when '10000000-0000-4000-8000-000000000009' then 'reception'::public.app_role
+  when '10000000-0000-4000-8000-000000000010' then 'barber'::public.app_role
+  when '10000000-0000-4000-8000-000000000011' then 'reception'::public.app_role
   else 'customer'::public.app_role
 end,
-is_active = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008') then false else true end,
-deactivated_at = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008') then now() else null end
+is_active = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000010','10000000-0000-4000-8000-000000000011') then false else true end,
+deactivated_at = case when id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000010','10000000-0000-4000-8000-000000000011') then now() else null end
 where id in (
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000002',
@@ -39,12 +45,20 @@ where id in (
   '10000000-0000-4000-8000-000000000005',
   '10000000-0000-4000-8000-000000000006',
   '10000000-0000-4000-8000-000000000007',
-  '10000000-0000-4000-8000-000000000008'
+  '10000000-0000-4000-8000-000000000008',
+  '10000000-0000-4000-8000-000000000009',
+  '10000000-0000-4000-8000-000000000010',
+  '10000000-0000-4000-8000-000000000011'
 );
 insert into public.barbers(id,display_name,active,can_call_customers,commission_percent)
 values
   ('10000000-0000-4000-8000-000000000001','Barbeiro A',true,true,40),
   ('10000000-0000-4000-8000-000000000002','Barbeiro B',true,true,40);
+
+insert into public.user_invitations(id,email,intended_role,invited_by,auth_user_id,status,expires_at)
+values
+  ('50000000-0000-4000-8000-000000000010','expired-invite@test.invalid','barber',null,'10000000-0000-4000-8000-000000000010','pending',now()-interval '1 day'),
+  ('50000000-0000-4000-8000-000000000011','revoked-invite@test.invalid','reception',null,'10000000-0000-4000-8000-000000000011','revoked',now()+interval '7 days');
 
 insert into public.services(id,name,duration_minutes,price_cents,active)
 values ('40000000-0000-4000-8000-000000000001','Serviço Teste RLS',40,4000,true);
@@ -86,6 +100,13 @@ select is((select count(*)::int from public.appointments),1,'barbeiro A vê some
 select is((select count(*)::int from public.appointments where barber_id='10000000-0000-4000-8000-000000000002'),0,'barbeiro A não acessa agendamento do barbeiro B');
 select is((select count(*)::int from public.queue_entries),1,'barbeiro A vê somente sua fila');
 select ok(public.has_app_permission('barber.schedule.view'),'permissão de agenda ativa é reconhecida no PostgreSQL');
+select ok(not public.has_app_permission('reception.queue.insert'),'barbeiro não recebe permissão exclusiva da recepção');
+
+-- Reception is limited to reception permissions and cannot use owner-only controls.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000009","role":"authenticated","aal":"aal1"}',true);
+select ok(public.has_app_permission('reception.queue.view'),'recepção recebe a permissão operacional configurada');
+select ok(not public.has_app_permission('staff.permissions.manage'),'recepção não recebe permissão de gestão de equipe');
 
 -- A blocked barber must lose data access even while a JWT still exists.
 reset role;
@@ -118,7 +139,7 @@ where id='10000000-0000-4000-8000-000000000006';
 select throws_ok(
   'update public.profiles set role=''owner'',is_active=true,deactivated_at=null where id=''10000000-0000-4000-8000-000000000007''',
   'P0001',
-  'Limite máximo de dois proprietários ativos atingido.',
+  'Limite máximo de dois proprietários ativos ou convidados atingido.',
   'PostgreSQL impede ativar um terceiro proprietário'
 );
 
@@ -139,6 +160,53 @@ update public.profiles set is_active=true,deactivated_at=null
 where id='10000000-0000-4000-8000-000000000008';
 reset role;
 select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),true,'proprietário AAL2 pode liberar e ativar administrador');
+
+-- Administrators receive only the role defaults and owner-defined overrides.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}',true);
+select ok(public.has_app_permission('reception.dashboard'),'administrador recebe acesso operacional padrão');
+select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode gerenciar permissões de equipe por padrão');
+
+-- A customer cannot promote their own profile to owner.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}',true);
+select throws_ok(
+  $update public.profiles set role='owner' where id='10000000-0000-4000-8000-000000000003'$,
+  'P0001',
+  'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
+  'cliente não consegue promover a própria conta a proprietário'
+);
+select throws_ok(
+  $insert into public.user_permissions(user_id,permission_key,enabled) values ('10000000-0000-4000-8000-000000000003','staff.permissions.manage',true)$,
+  '42501',
+  'permission denied for table user_permissions',
+  'usuário não consegue conceder permissões a si mesmo diretamente'
+);
+
+-- Expired and revoked invitations cannot activate accounts.
+reset role;
+select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
+select is(
+  public.complete_user_invitation('10000000-0000-4000-8000-000000000010','expired-invite@test.invalid')->>'status',
+  'expired',
+  'convite expirado é recusado'
+);
+select is(
+  (select is_active from public.profiles where id='10000000-0000-4000-8000-000000000010'),
+  false,
+  'convite expirado não ativa o perfil'
+);
+select is(
+  public.complete_user_invitation('10000000-0000-4000-8000-000000000011','revoked-invite@test.invalid')->>'status',
+  'revoked',
+  'convite revogado é recusado'
+);
+select is(
+  (select is_active from public.profiles where id='10000000-0000-4000-8000-000000000011'),
+  false,
+  'convite revogado não ativa o perfil'
+);
 
 select * from finish();
 rollback;

@@ -495,7 +495,8 @@ begin
     raise exception 'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.';
   end if;
 
-  if v_access_changed and new.role = 'administrator'::public.app_role
+  if v_access_changed and not v_service_role
+     and new.role = 'administrator'::public.app_role
      and (new.role is distinct from old.role or (not old.is_active and new.is_active))
      and not exists (
        select 1 from public.role_availability ra

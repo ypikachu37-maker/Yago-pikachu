@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -165,8 +165,12 @@ select throws_ok(
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}',true);
-update public.profiles set is_active=true,deactivated_at=null
-where id='10000000-0000-4000-8000-000000000008';
+select throws_ok(
+  'update public.profiles set is_active=true,deactivated_at=null where id=''10000000-0000-4000-8000-000000000008''',
+  '42501',
+  'permission denied for table profiles',
+  'administrador não consegue ativar a própria conta diretamente'
+);
 reset role;
 select is((select is_active from public.profiles where id='10000000-0000-4000-8000-000000000008'),false,'administrador inativo não consegue ativar a própria conta');
 

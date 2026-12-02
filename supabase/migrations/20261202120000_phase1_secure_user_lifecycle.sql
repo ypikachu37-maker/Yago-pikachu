@@ -672,3 +672,41 @@ end;
 $$;
 revoke all on function public.set_user_permissions(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.set_user_permissions(uuid,uuid,jsonb) to service_role;
+
+create or replace function public.clear_user_permissions_on_role_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_removed text[];
+begin
+  if new.role is distinct from old.role then
+    with removed as (
+      delete from public.user_permissions up
+      where up.user_id = new.id
+      returning up.permission_key
+    )
+    select array_agg(removed.permission_key) into v_removed from removed;
+
+    if v_removed is not null then
+      insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+      values ((select auth.uid()), new.id, 'user.permissions.cleared_on_role_change',
+              jsonb_build_object(
+                'previous_role', old.role::text,
+                'new_role', new.role::text,
+                'removed_permissions', to_jsonb(v_removed)
+              ));
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_clear_user_permissions_on_role_change on public.profiles;
+create trigger profiles_clear_user_permissions_on_role_change
+after update of role on public.profiles
+for each row
+when (old.role is distinct from new.role)
+execute function public.clear_user_permissions_on_role_change();

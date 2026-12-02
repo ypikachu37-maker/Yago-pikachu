@@ -1,4 +1,4 @@
-name: Generate and verify npm lockfile
+name: Phase 1 security and authentication validation
 
 concurrency:
   group: phase1-security-validation
@@ -11,6 +11,7 @@ on:
     paths:
       - .github/workflows/generate-npm-lockfile.yml
       - package.json
+      - package-lock.json
       - src/**
       - scripts/**
       - tests/**
@@ -35,9 +36,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Generate lockfile without changing declared dependencies
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Verify Next.js SWC optional dependencies are locked
         run: |
@@ -151,15 +149,3 @@ jobs:
             echo "Supabase CLI was not installed; no local stack was started."
           fi
 
-      - name: Commit generated lockfile only after every validation passes
-        if: success()
-        run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json is already current"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "Gerar lockfile npm e fixar dependências SWC"
-          git push origin HEAD:feature/phase1-security-user-management

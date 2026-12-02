@@ -61,13 +61,33 @@ export async function expirePendingInvitations(admin: AdminClient) {
   const { data, error } = await admin.rpc("expire_pending_user_invitations");
   if (error) throw error;
 
-  const expiredIds: string[] = [];
+  const cleanupIds = new Set<string>();
   for (const invitation of data ?? []) {
-    if (!invitation.auth_user_id) continue;
-    expiredIds.push(invitation.auth_user_id);
-    await removeUnacceptedInvitationIdentity(admin, invitation.auth_user_id);
+    if (invitation.auth_user_id) cleanupIds.add(invitation.auth_user_id);
   }
-  return expiredIds;
+
+  // Retry identities left behind by an earlier failed cleanup of an expired or revoked invite.
+  const { data: staleInvitations, error: staleError } = await admin.from("user_invitations")
+    .select("auth_user_id")
+    .in("status", ["expired", "revoked"])
+    .not("auth_user_id", "is", null)
+    .limit(100);
+  if (staleError) {
+    console.error("Could not list stale invitation identities for cleanup", staleError);
+  } else {
+    for (const invitation of staleInvitations ?? []) {
+      if (invitation.auth_user_id) cleanupIds.add(invitation.auth_user_id);
+    }
+  }
+
+  for (const userId of cleanupIds) {
+    try {
+      await removeUnacceptedInvitationIdentity(admin, userId);
+    } catch (cleanupError) {
+      console.error("Unaccepted invitation cleanup will be retried", { userId, cleanupError });
+    }
+  }
+  return [...cleanupIds];
 }
 
 export async function createUserInvitation(input: {

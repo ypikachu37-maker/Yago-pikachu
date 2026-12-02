@@ -504,7 +504,8 @@ begin
     raise exception 'A função de administrador está desabilitada pelo proprietário.';
   end if;
 
-  if v_access_changed and new.role = 'owner'::public.app_role
+  if v_access_changed and not v_service_role
+     and new.role = 'owner'::public.app_role
      and old.role is distinct from new.role
      and not exists (
        select 1 from public.user_invitations i

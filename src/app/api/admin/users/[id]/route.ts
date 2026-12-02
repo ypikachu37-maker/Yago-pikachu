@@ -4,22 +4,39 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Context = { params: Promise<{ id: string }> };
 const roles = ["administrator", "barber", "reception"] as const;
+type TargetProfile = { id: string; full_name: string; role: string; is_active: boolean; deactivated_at: string | null };
 
 export async function PATCH(request: NextRequest, context: Context) {
+  let admin: ReturnType<typeof createAdminClient> | undefined;
+  let actorId: string | undefined;
+  let targetId: string | undefined;
+  let target: TargetProfile | null = null;
+  let barberSnapshot: Record<string, unknown> | null = null;
+  let profileChanged = false;
+  let barberChanged = false;
+  let authChanged = false;
+
   try {
     const { user: actor } = await requireOwnerAal2();
+    actorId = actor.id;
     const { id } = await context.params;
+    targetId = id;
     if (id === actor.id) return NextResponse.json({ error: "Não é permitido alterar a própria conta por esta tela." }, { status: 409 });
+
     const body: unknown = await request.json();
-    if (!body || typeof body !== "object") return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
+    }
     const input = body as Record<string, unknown>;
-    const admin = createAdminClient();
-    const { data: target, error: targetError } = await admin.from("profiles")
-      .select("id,full_name,role,is_active").eq("id", id).single();
+    admin = createAdminClient();
+
+    const { data: profile, error: targetError } = await admin.from("profiles")
+      .select("id,full_name,role,is_active,deactivated_at").eq("id", id).single();
     if (targetError) throw targetError;
-    if (!target || target.role === "customer") {
+    if (!profile || profile.role === "customer") {
       return NextResponse.json({ error: "Esta conta não pode ser alterada por esta operação." }, { status: 409 });
     }
+    target = profile as TargetProfile;
 
     if (target.role === "owner" && (Object.keys(input).some((key) => key !== "is_active") || typeof input.is_active !== "boolean")) {
       return NextResponse.json({ error: "A conta de proprietário só permite alteração de status por outro proprietário com MFA." }, { status: 409 });
@@ -38,53 +55,111 @@ export async function PATCH(request: NextRequest, context: Context) {
       }
       const { data: available, error } = await admin.from("role_availability").select("enabled").eq("role", role).single();
       if (error) throw error;
-      if (!available.enabled) return NextResponse.json({ error: "Esta função está desabilitada." }, { status: 409 });
+      if (!available?.enabled) return NextResponse.json({ error: "Esta função está desabilitada." }, { status: 409 });
       changes.role = role;
     }
     if (Object.hasOwn(input, "is_active") && typeof input.is_active !== "boolean") {
       return NextResponse.json({ error: "Status inválido." }, { status: 400 });
     }
-    if (!Object.keys(changes).length && !Object.hasOwn(input, "is_active")) {
-      return NextResponse.json({ error: "Nenhuma alteração informada." }, { status: 400 });
+
+    const nextActive = typeof input.is_active === "boolean" ? input.is_active : target.is_active;
+    if (nextActive !== target.is_active) {
+      if (target.role === "owner" && !nextActive) {
+        const { count, error } = await admin.from("profiles").select("id", { count: "exact", head: true })
+          .eq("role", "owner").eq("is_active", true);
+        if (error) throw error;
+        if ((count ?? 0) <= 1) return NextResponse.json({ error: "O último proprietário ativo não pode ser bloqueado." }, { status: 409 });
+      }
+      changes.is_active = nextActive;
+      changes.deactivated_at = nextActive ? null : new Date().toISOString();
     }
 
-    if (Object.hasOwn(input, "is_active")) {
-      const active = input.is_active as boolean;
-      if (active !== target.is_active) {
-        const { error: authError } = await admin.auth.admin.updateUserById(id, {
-          ban_duration: active ? "none" : "876000h",
-        });
-        if (authError) throw authError;
-        changes.is_active = active;
-        changes.deactivated_at = active ? null : new Date().toISOString();
-      }
+    if (!Object.keys(changes).length) {
+      return NextResponse.json({ error: "Nenhuma alteração foi informada." }, { status: 400 });
     }
-    if (Object.keys(changes).length) {
-      const { error } = await admin.from("profiles").update(changes).eq("id", id);
+
+    const nextRole = String(changes.role ?? target.role);
+    const nextName = String(changes.full_name ?? target.full_name);
+    const { data: oldBarber, error: barberReadError } = await admin.from("barbers").select("*").eq("id", id).maybeSingle();
+    if (barberReadError) throw barberReadError;
+    barberSnapshot = oldBarber as Record<string, unknown> | null;
+
+    const { error: profileUpdateError } = await admin.from("profiles").update(changes).eq("id", id);
+    if (profileUpdateError) throw profileUpdateError;
+    profileChanged = true;
+
+    if (nextRole === "barber") {
+      const { error } = await admin.from("barbers").upsert({
+        ...(barberSnapshot ?? {}),
+        id,
+        display_name: nextName,
+        active: nextActive,
+        can_call_customers: Boolean(barberSnapshot?.can_call_customers ?? false),
+        commission_percent: Number(barberSnapshot?.commission_percent ?? 0),
+      });
       if (error) throw error;
+      barberChanged = true;
+    } else if (target.role === "barber") {
+      const { error } = await admin.from("barbers").update({ active: false }).eq("id", id);
+      if (error) throw error;
+      barberChanged = true;
     }
-    if (target.role !== "owner" && (typeof changes.full_name === "string" || typeof changes.role === "string" || Object.hasOwn(changes, "is_active"))) {
-      const name = String(changes.full_name ?? target.full_name);
-      const role = String(changes.role ?? target.role);
-      if (role === "barber") {
-        const { error } = await admin.from("barbers").upsert({ id, display_name: name, active: target.is_active && changes.is_active !== false });
-        if (error) throw error;
-      } else if (target.role === "barber") {
-        const { error } = await admin.from("barbers").update({ active: false }).eq("id", id);
-        if (error) throw error;
-      }
+
+    if (nextActive !== target.is_active) {
+      const { error } = await admin.auth.admin.updateUserById(id, {
+        ban_duration: nextActive ? "none" : "876000h",
+      });
+      if (error) throw error;
+      authChanged = true;
     }
+
     const { error: auditError } = await admin.from("access_audit_logs").insert({
-      actor_id: actor.id, target_user_id: id, action: target.role === "owner" ? "owner.status.updated" : "user.profile.updated",
-      details: { before: { full_name: target.full_name, role: target.role, is_active: target.is_active }, changes },
+      actor_id: actor.id,
+      target_user_id: id,
+      action: target.role === "owner" ? "owner.status.updated" : "user.profile.updated",
+      details: {
+        before: { full_name: target.full_name, role: target.role, is_active: target.is_active },
+        changes,
+      },
     });
     if (auditError) throw auditError;
+
     return NextResponse.json({ ok: true, message: "Cadastro atualizado." });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao atualizar usuário." }, { status: 403 });
+    if (admin && targetId && target) {
+      if (authChanged) {
+        const { error: rollbackAuthError } = await admin.auth.admin.updateUserById(targetId, {
+          ban_duration: target.is_active ? "none" : "876000h",
+        });
+        if (rollbackAuthError) console.error("CRITICAL: account status auth rollback failed", rollbackAuthError.message);
+      }
+      if (profileChanged) {
+        const { error: rollbackProfileError } = await admin.from("profiles").update({
+          full_name: target.full_name,
+          role: target.role,
+          is_active: target.is_active,
+          deactivated_at: target.deactivated_at,
+        }).eq("id", targetId);
+        if (rollbackProfileError) console.error("CRITICAL: profile rollback failed", rollbackProfileError.message);
+      }
+      if (barberChanged) {
+        const rollback = barberSnapshot
+          ? await admin.from("barbers").upsert(barberSnapshot)
+          : await admin.from("barbers").delete().eq("id", targetId);
+        if (rollback.error) console.error("CRITICAL: barber record rollback failed", rollback.error.message);
+      }
+      if (actorId) {
+        await admin.from("access_audit_logs").insert({
+          actor_id: actorId,
+          target_user_id: targetId,
+          action: "user.profile.update_failed",
+          details: { error: error instanceof Error ? error.message : "unknown" },
+        });
+      }
+    }
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao atualizar usuário." }, { status: 500 });
   }
 }
-
 
 export async function DELETE(request: NextRequest, context: Context) {
   let admin: ReturnType<typeof createAdminClient> | undefined;

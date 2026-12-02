@@ -311,7 +311,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      app_role: "customer" | "barber" | "reception" | "owner"
+      app_role: "customer" | "barber" | "reception" | "owner" | "administrator"
       appointment_status:
         | "pending"
         | "confirmed"

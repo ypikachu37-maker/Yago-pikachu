@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest, context: Context) {
     const [{ data: target, error: targetError }, { data: catalog, error: catalogError }, { data: overrides, error: overridesError }] = await Promise.all([
       admin.from("profiles").select("id,role,is_active").eq("id", id).single(),
       admin.from("permission_catalog").select("permission_key,label,description,area").order("area").order("label"),
-      admin.from("user_permissions").select("permission_key,enabled").eq("user_id", id),
+      admin.from("user_permissions").select("permission_key,enabled").eq("user_id", id).is("suspended_at", null),
     ]);
     if (targetError) throw targetError;
     if (catalogError) throw catalogError;

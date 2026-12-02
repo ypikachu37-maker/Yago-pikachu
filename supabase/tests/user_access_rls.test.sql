@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -28,6 +28,7 @@ update public.profiles
 set role = case id
   when '10000000-0000-4000-8000-000000000001' then 'barber'::public.app_role
   when '10000000-0000-4000-8000-000000000002' then 'barber'::public.app_role
+  when '10000000-0000-4000-8000-000000000011' then 'barber'::public.app_role
   when '10000000-0000-4000-8000-000000000005' then 'owner'::public.app_role
   when '10000000-0000-4000-8000-000000000006' then 'owner'::public.app_role
   when '10000000-0000-4000-8000-000000000008' then 'administrator'::public.app_role
@@ -330,6 +331,16 @@ select is(
   false,
   'convite expirado não ativa o perfil'
 );
+set local role service_role;
+select is(
+  public.revoke_pending_user_invitation(
+    (select id from public.user_invitations where auth_user_id='10000000-0000-4000-8000-000000000011'),
+    '10000000-0000-4000-8000-000000000005'
+  ),
+  '10000000-0000-4000-8000-000000000011'::uuid,
+  'proprietário pode revogar convite pendente e invalidar a identidade'
+);
+reset role;
 select is(
   public.complete_user_invitation('10000000-0000-4000-8000-000000000011','revoked-invite@test.invalid')->>'status',
   'revoked',

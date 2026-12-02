@@ -356,3 +356,9 @@ using (
     )
   )
 );
+
+-- Client SQL privileges remain narrower than the RLS policy surface.
+-- Only owners with AAL2 may change account roles or activation status;
+-- protect_profile_access_fields() enforces this at the database boundary.
+grant update (role, is_active, deactivated_at) on public.profiles to authenticated;
+grant update (enabled) on public.role_availability to authenticated;

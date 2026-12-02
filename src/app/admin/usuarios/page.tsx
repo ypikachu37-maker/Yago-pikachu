@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOwnerAal2 } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { InviteUserForm } from "./invite-user-form";
+import { UserPermissionsEditor } from "./user-permissions-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -34,12 +35,13 @@ export default async function UserManagementPage() {
           <strong>{u.full_name}</strong><p>{emails.get(u.id) || "E-mail não localizado"}</p>
           <p>Função: {u.role} · Status: {u.is_active?"Ativa":"Aguardando ativação / desativada"}</p>
           <small>Criada em {new Date(u.created_at).toLocaleString("pt-BR")} · Último acesso: {u.last_seen_at?new Date(u.last_seen_at).toLocaleString("pt-BR"):"Não registrado"}</small>
+          <UserPermissionsEditor userId={u.id} role={u.role} active={u.is_active} />
         </article>)}
       </section>
       <section className="panel"><div className="eyebrow">Convites</div><h2>Histórico de convites</h2>
         {(invitations??[]).length===0?<p className="notice">Nenhum convite emitido.</p>:(invitations??[]).map((i)=><p className="notice" key={i.id}>{i.email} · {i.intended_role} · {i.status} · expira {new Date(i.expires_at).toLocaleString("pt-BR")}</p>)}
       </section>
-      <p className="muted">A gestão individual de permissões, bloqueio e exclusão administrativa será liberada após a validação das rotas e das políticas do banco. Não há controles fictícios nesta tela.</p>
+      <p className="muted">Permissões individuais podem ser ajustadas por proprietário com MFA. Bloqueio, desbloqueio e exclusão permanente seguem em implementação e não são simulados nesta tela.</p>
     </section>
   </main>;
 }

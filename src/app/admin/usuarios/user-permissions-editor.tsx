@@ -22,8 +22,15 @@ export function UserPermissionsEditor({ userId, role, active }: Props) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Não foi possível carregar permissões.");
       if (!alive) return;
-      setCatalog(data.catalog ?? []);
-      setOverrides(Object.fromEntries((data.overrides as Override[]).map(item => [item.permission_key, item.enabled])));
+      const allowedAreas = role === "barber" ? ["barber"]
+        : role === "reception" ? ["reception"]
+        : role === "administrator" ? ["barber", "reception", "finance"] : [];
+      const visibleCatalog = (data.catalog ?? []).filter((item: Permission) => allowedAreas.includes(item.area));
+      const allowedKeys = new Set(visibleCatalog.map((item: Permission) => item.permission_key));
+      setCatalog(visibleCatalog);
+      setOverrides(Object.fromEntries((data.overrides as Override[])
+        .filter(item => allowedKeys.has(item.permission_key))
+        .map(item => [item.permission_key, item.enabled])));
     }).catch(error => { if (alive) setMessage(error instanceof Error ? error.message : "Falha ao carregar."); });
     return () => { alive = false; };
   }, [expanded, catalog.length, userId]);
@@ -42,7 +49,7 @@ export function UserPermissionsEditor({ userId, role, active }: Props) {
     finally { setBusy(false); }
   }
 
-  if (role === "owner") return <p className="muted">Proprietário: acesso controlado por MFA, sem permissões individuais.</p>;
+  if (role === "owner" || role === "customer") return null;
   return <section className="stack">
     <button type="button" className="btn secondary" disabled={!active} onClick={() => setExpanded(value => !value)}>
       {expanded ? "OCULTAR PERMISSÕES" : "CONFIGURAR PERMISSÕES INDIVIDUAIS"}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 const services = [
   { name: "Corte tradicional", detail: "Acabamento preciso, pensado para seu estilo.", price: "A partir de R$ 40" },
   { name: "Barba", detail: "Desenho, toalha quente e cuidado nos detalhes.", price: "A partir de R$ 30" },
@@ -7,7 +8,7 @@ const services = [
 export default function Home() {
   return <main className="shell">
     <header className="nav">
-      <a className="brand" href="/">YP <small>BARBER</small></a>
+      <Link className="brand" href="/">YP <small>BARBER</small></Link>
       <nav className="navlinks"><a href="#servicos">Serviços</a><a href="/fila">Minha fila</a><a href="/admin">Gestão</a></nav>
     </header>
     <section className="hero">

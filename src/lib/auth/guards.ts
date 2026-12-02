@@ -29,3 +29,13 @@ export async function requireOwnerAal2() {
   if (!assurance || assurance.currentLevel !== "aal2") redirect("/admin/seguranca");
   return { supabase, user };
 }
+
+
+export async function requirePermission(permission: string) {
+  const { supabase, user } = await requireUser();
+  const { data: allowed, error } = await supabase.rpc("has_app_permission", {
+    p_permission: permission,
+  });
+  if (error || allowed !== true) redirect("/");
+  return { supabase, user };
+}

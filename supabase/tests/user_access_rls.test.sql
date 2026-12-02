@@ -187,10 +187,10 @@ select ok(not public.has_app_permission('staff.permissions.manage'),'administrad
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}',true);
 select throws_ok(
-  update public.profiles set role=''owner'' where id=''10000000-0000-4000-8000-000000000003'',
+  update public.profiles set role=''administrator'' where id=''10000000-0000-4000-8000-000000000003'',
   'P0001',
   'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
-  'cliente não consegue promover a própria conta a proprietário'
+  'cliente não consegue promover a própria conta a administrador'
 );
 select throws_ok(
   insert into public.user_permissions(user_id,permission_key,enabled) values (''10000000-0000-4000-8000-000000000003'',''staff.permissions.manage'',true),

@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(19);
 
 -- Disposable fixtures: this suite runs only against the local Supabase database.
 insert into auth.users (
@@ -111,6 +111,45 @@ select ok(
   has_column_privilege('authenticated','public.profiles','is_active','UPDATE'),
   'authenticated pode emitir UPDATE na coluna protegida, mas o RLS e o trigger decidem quem pode alterar'
 );
+
+select ok(
+  not has_table_privilege('authenticated','public.profiles','UPDATE'),
+  'authenticated não possui UPDATE irrestrito na tabela profiles'
+);
+select like(
+  pg_get_functiondef('public.enforce_owner_account_limits()'::regprocedure),
+  '%pg_advisory_xact_lock%',
+  'limite global de proprietários usa bloqueio transacional para serializar concorrência'
+);
+
+-- A barber has column-level UPDATE grants but must never change protected access fields.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}',true);
+select throws_ok(
+  'update public.profiles set role=''administrator'' where id=''10000000-0000-4000-8000-000000000002''',
+  'P0001',
+  'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
+  'barbeiro não consegue se promover a administrador'
+);
+select throws_ok(
+  'update public.profiles set role=''owner'' where id=''10000000-0000-4000-8000-000000000002''',
+  'P0001',
+  'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
+  'barbeiro não consegue se promover a proprietário'
+);
+select throws_ok(
+  'update public.profiles set is_active=false,deactivated_at=now() where id=''10000000-0000-4000-8000-000000000002''',
+  'P0001',
+  'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
+  'barbeiro não consegue alterar o próprio status de acesso'
+);
+select is(
+  (select count(*)::int from public.profiles where id='10000000-0000-4000-8000-000000000001'),
+  0,
+  'barbeiro não consegue consultar o perfil de outro usuário'
+);
+reset role;
 reset role;
 select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 update public.profiles set role='owner',is_active=true,deactivated_at=null

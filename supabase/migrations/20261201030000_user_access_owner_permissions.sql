@@ -84,7 +84,7 @@ insert into public.role_permissions(role,permission_key,enabled)
 select 'barber'::public.app_role, permission_key, true from public.permission_catalog where area='barber'
 on conflict(role,permission_key) do update set enabled=excluded.enabled;
 insert into public.role_permissions(role,permission_key,enabled)
-select 'administrator'::public.app_role, permission_key, true from public.permission_catalog where area <> 'finance'
+select 'administrator'::public.app_role, permission_key, true from public.permission_catalog where area not in ('finance','staff')
 on conflict(role,permission_key) do update set enabled=excluded.enabled;
 
 insert into public.role_availability(role,enabled) values
@@ -233,3 +233,60 @@ using (id=(select auth.uid()) and is_active);
 grant select on public.permission_catalog, public.role_permissions, public.user_permissions, public.role_availability to authenticated;
 grant select on public.access_audit_logs, public.user_invitations to authenticated;
 grant all on public.permission_catalog, public.role_permissions, public.user_permissions, public.role_availability, public.access_audit_logs, public.user_invitations to service_role;
+
+
+-- Enforce active status and permission-aware, row-scoped access in PostgreSQL.
+-- Owners retain access only with AAL2; staff access is limited by role permission
+-- and the barber_id/customer_id relationship, not by UI visibility.
+drop policy if exists "Barbers read own appointments" on public.appointments;
+create policy "Barbers read own appointments" on public.appointments
+for select to authenticated
+using (
+  barber_id = (select auth.uid())
+  and public.has_app_permission('barber.schedule.view')
+);
+drop policy if exists "Reception reads appointments" on public.appointments;
+create policy "Reception reads appointments" on public.appointments
+for select to authenticated
+using (
+  public.has_app_permission('reception.schedule.view')
+);
+drop policy if exists "Owners read appointments with MFA" on public.appointments;
+create policy "Owners read appointments with MFA" on public.appointments
+for select to authenticated
+using (public.is_owner_aal2());
+
+drop policy if exists "Barbers read own queue entries" on public.queue_entries;
+create policy "Barbers read own queue entries" on public.queue_entries
+for select to authenticated
+using (
+  barber_id = (select auth.uid())
+  and public.has_app_permission('barber.dashboard')
+);
+drop policy if exists "Reception reads queue entries" on public.queue_entries;
+create policy "Reception reads queue entries" on public.queue_entries
+for select to authenticated
+using (public.has_app_permission('reception.queue.view'));
+drop policy if exists "Owners read queue entries with MFA" on public.queue_entries;
+create policy "Owners read queue entries with MFA" on public.queue_entries
+for select to authenticated
+using (public.is_owner_aal2());
+
+drop policy if exists "Barbers read reviews for own appointments" on public.reviews;
+create policy "Barbers read reviews for own appointments" on public.reviews
+for select to authenticated
+using (
+  exists (
+    select 1 from public.appointments a
+    where a.id = reviews.appointment_id
+      and a.barber_id = (select auth.uid())
+  )
+  and public.has_app_permission('barber.history.view')
+);
+drop policy if exists "Owners read reviews with MFA" on public.reviews;
+create policy "Owners read reviews with MFA" on public.reviews
+for select to authenticated
+using (public.is_owner_aal2());
+
+-- The profile guard rejects inactive sessions on protected server-rendered routes.
+-- Keep permission tables inaccessible to anonymous clients.

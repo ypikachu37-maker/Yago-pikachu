@@ -542,3 +542,133 @@ using (
 -- Protected access fields are changed only by audited server-side APIs using service_role.
 revoke update (role, is_active, deactivated_at) on public.profiles from authenticated;
 revoke update (enabled) on public.role_availability from authenticated;
+
+create or replace function public.has_app_permission(p_permission text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_role public.app_role;
+  v_active boolean;
+  v_area text;
+begin
+  select p.role, p.is_active into v_role, v_active
+    from public.profiles p
+    where p.id = (select auth.uid());
+  if not found or not v_active then
+    return false;
+  end if;
+  if v_role = 'owner'::public.app_role then
+    return public.is_owner_aal2();
+  end if;
+
+  select pc.area into v_area
+    from public.permission_catalog pc
+    where pc.permission_key = p_permission;
+  if v_area is null then return false; end if;
+
+  if v_role = 'barber'::public.app_role and v_area <> 'barber' then return false; end if;
+  if v_role = 'reception'::public.app_role and v_area <> 'reception' then return false; end if;
+  if v_role = 'administrator'::public.app_role and v_area = 'staff' then return false; end if;
+  if v_role = 'customer'::public.app_role then return false; end if;
+
+  if exists (
+    select 1 from public.user_permissions up
+    where up.user_id = (select auth.uid()) and up.permission_key = p_permission
+  ) then
+    return (select up.enabled from public.user_permissions up
+            where up.user_id = (select auth.uid()) and up.permission_key = p_permission);
+  end if;
+
+  return exists (
+    select 1 from public.role_permissions rp
+    where rp.role = v_role and rp.permission_key = p_permission and rp.enabled
+  );
+end;
+$$;
+revoke all on function public.has_app_permission(text) from public, anon;
+grant execute on function public.has_app_permission(text) to authenticated, service_role;
+
+create or replace function public.set_user_permissions(
+  p_user_id uuid,
+  p_actor_id uuid,
+  p_permissions jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_entry record;
+  v_count integer;
+  v_target_role public.app_role;
+  v_area text;
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_actor_id and p.role = 'owner'::public.app_role and p.is_active
+  ) then
+    raise exception 'Somente proprietário ativo pode alterar permissões.';
+  end if;
+  select p.role into v_target_role
+    from public.profiles p
+    where p.id = p_user_id and p.is_active;
+  if not found or v_target_role in ('owner'::public.app_role, 'customer'::public.app_role) then
+    raise exception 'Conta de destino não permite edição de permissões.';
+  end if;
+  if jsonb_typeof(p_permissions) <> 'object' then
+    raise exception 'Permissões devem ser enviadas como objeto JSON.';
+  end if;
+  select count(*) into v_count from jsonb_each(p_permissions);
+  if v_count < 1 or v_count > 100 then
+    raise exception 'Quantidade de permissões inválida.';
+  end if;
+
+  for v_entry in select key, value from jsonb_each(p_permissions)
+  loop
+    if v_entry.key !~ '^[a-z][a-z0-9._-]{2,100}$' then
+      raise exception 'Chave de permissão inválida.';
+    end if;
+    select pc.area into v_area
+      from public.permission_catalog pc
+      where pc.permission_key = v_entry.key;
+    if v_area is null then
+      raise exception 'Permissão não encontrada no catálogo: %', v_entry.key;
+    end if;
+
+    if v_entry.value = 'null'::jsonb then
+      delete from public.user_permissions
+        where user_id = p_user_id and permission_key = v_entry.key;
+      continue;
+    end if;
+    if jsonb_typeof(v_entry.value) <> 'boolean' then
+      raise exception 'Valor de permissão inválido.';
+    end if;
+
+    if v_target_role = 'barber'::public.app_role and v_area <> 'barber' then
+      raise exception 'Barbeiro só pode receber permissões da área barber.';
+    end if;
+    if v_target_role = 'reception'::public.app_role and v_area <> 'reception' then
+      raise exception 'Recepção só pode receber permissões da área reception.';
+    end if;
+    if v_target_role = 'administrator'::public.app_role and v_area = 'staff' then
+      raise exception 'Administrador não pode receber permissões exclusivas de gestão de equipe.';
+    end if;
+
+    insert into public.user_permissions(user_id, permission_key, enabled, updated_by, updated_at)
+    values (p_user_id, v_entry.key, (v_entry.value #>> '{}')::boolean, p_actor_id, now())
+    on conflict (user_id, permission_key) do update
+      set enabled = excluded.enabled, updated_by = excluded.updated_by, updated_at = excluded.updated_at;
+  end loop;
+
+  insert into public.access_audit_logs(actor_id, target_user_id, action, details)
+  values (p_actor_id, p_user_id, 'user.permissions.updated',
+          jsonb_build_object('changes', p_permissions));
+end;
+$$;
+revoke all on function public.set_user_permissions(uuid,uuid,jsonb) from public, anon, authenticated;
+grant execute on function public.set_user_permissions(uuid,uuid,jsonb) to service_role;

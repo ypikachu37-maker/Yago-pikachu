@@ -32,6 +32,12 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) return NextResponse.redirect(new URL(next, origin));
 
+  // Password recovery uses the verified recovery session and does not need the
+  // privileged invitation-management client or service-role key.
+  if (next === "/redefinir-senha" && otpType === "recovery") {
+    return NextResponse.redirect(new URL("/redefinir-senha", origin));
+  }
+
   try {
     const admin = createAdminClient();
     const { data: invitation, error: invitationError } = await admin.from("user_invitations")

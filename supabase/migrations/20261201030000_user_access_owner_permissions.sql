@@ -79,7 +79,7 @@ create table if not exists public.user_invitations (
   id uuid primary key default gen_random_uuid(),
   email text not null,
   intended_role public.app_role not null,
-  invited_by uuid not null references public.profiles(id),
+  invited_by uuid references public.profiles(id) on delete set null,
   auth_user_id uuid references auth.users(id) on delete set null,
   status text not null default 'pending' check(status in ('pending','accepted','revoked','expired')),
   expires_at timestamptz not null default (now()+interval '7 days'),

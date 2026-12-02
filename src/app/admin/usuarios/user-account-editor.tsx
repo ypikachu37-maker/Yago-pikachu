@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 
-type Props = { userId: string; fullName: string; email: string; role: string; active: boolean };
+type Props = { userId: string; fullName: string; role: string; active: boolean };
 const roles = ["administrator", "barber", "reception"] as const;
 
-export function UserAccountEditor({ userId, fullName, email, role, active }: Props) {
+export function UserAccountEditor({ userId, fullName, role, active }: Props) {
   const [name, setName] = useState(fullName);
   const [nextRole, setNextRole] = useState(roles.includes(role as typeof roles[number]) ? role : "reception");
   const [enabled, setEnabled] = useState(active);

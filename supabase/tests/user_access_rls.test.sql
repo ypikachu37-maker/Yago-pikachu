@@ -183,17 +183,17 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select ok(public.has_app_permission('reception.dashboard'),'administrador recebe acesso operacional padrão');
 select ok(not public.has_app_permission('staff.permissions.manage'),'administrador não pode gerenciar permissões de equipe por padrão');
 
--- A customer cannot promote their own profile to owner.
+-- A customer cannot promote their own profile to administrator.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}',true);
 select throws_ok(
-  update public.profiles set role=''administrator'' where id=''10000000-0000-4000-8000-000000000003'',
+  'update public.profiles set role=''administrator'' where id=''10000000-0000-4000-8000-000000000003''',
   'P0001',
   'Alteração de função ou status exige serviço administrativo ou proprietário com MFA.',
   'cliente não consegue promover a própria conta a administrador'
 );
 select throws_ok(
-  insert into public.user_permissions(user_id,permission_key,enabled) values (''10000000-0000-4000-8000-000000000003'',''staff.permissions.manage'',true),
+  'insert into public.user_permissions(user_id,permission_key,enabled) values (''10000000-0000-4000-8000-000000000003'',''staff.permissions.manage'',true)',
   '42501',
   'permission denied for table user_permissions',
   'usuário não consegue conceder permissões a si mesmo diretamente'

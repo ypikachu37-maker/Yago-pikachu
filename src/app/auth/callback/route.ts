@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isInvitationEligible } from "@/lib/auth/invitation-eligibility.mjs";
 
 const FIRST_OWNER_EMAIL = "ravelray432@gmail.com";
 
@@ -41,12 +42,12 @@ export async function GET(request: NextRequest) {
   try {
     const admin = createAdminClient();
     const { data: invitation, error: invitationError } = await admin.from("user_invitations")
-      .select("id,intended_role,email,auth_user_id,expires_at")
+      .select("id,intended_role,email,auth_user_id,expires_at,status")
       .eq("auth_user_id", user.id).eq("status", "pending")
       .gt("expires_at", new Date().toISOString()).maybeSingle();
     if (invitationError) throw invitationError;
 
-    if (invitation && invitation.email.toLowerCase() === user.email.toLowerCase()) {
+    if (isInvitationEligible({ invitation, user })) {
       let mayActivate = invitation.intended_role !== "administrator" && invitation.intended_role !== "owner";
 
       // The allowlisted first owner is the sole exception to owner-controlled

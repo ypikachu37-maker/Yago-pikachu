@@ -7,6 +7,10 @@ on:
     paths:
       - .github/workflows/generate-npm-lockfile.yml
       - package.json
+      - src/lib/arrival-code.ts
+      - src/lib/arrival-code-core.mjs
+      - src/lib/arrival-code-core.d.mts
+      - tests/**
       - supabase/migrations/**
       - supabase/tests/**
   workflow_dispatch:
@@ -23,12 +27,16 @@ jobs:
         with:
           ref: feature/user-access-owner-onboarding
           persist-credentials: true
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
       - name: Generate lockfile without changing declared dependencies
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Verify Next.js SWC optional dependencies are locked
         run: |
           node <<'NODE'
@@ -43,32 +51,53 @@ jobs:
             process.exit(1);
           }
           NODE
+
       - name: Verify clean reproducible install
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Run real Node.js tests
+        run: npm test
+
       - name: Run ESLint
         run: npm run lint
+
       - name: Check TypeScript types
         run: npx tsc --noEmit
+
+      - name: Build Next.js application
+        run: npm run build
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
           version: latest
+
       - name: Verify local CLI command options
         run: |
           supabase start --help
           supabase db reset --help
           supabase test db --help
+
       - name: Start isolated local Supabase stack
         run: supabase start
+
       - name: Apply migrations only to the disposable local database
         run: supabase db reset
+
       - name: Run PostgreSQL RLS and permission tests
         run: supabase test db
+
       - name: Stop local Supabase stack
         if: always()
         run: |
-          if command -v supabase >/dev/null 2>&1; then supabase stop; else echo "Supabase CLI was not installed; no local stack was started."; fi
-      - name: Commit generated lockfile
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop
+          else
+            echo "Supabase CLI was not installed; no local stack was started."
+          fi
+
+      - name: Commit generated lockfile only after every validation passes
+        if: success()
         run: |
           if git diff --quiet -- package-lock.json; then
             echo "package-lock.json is already current"

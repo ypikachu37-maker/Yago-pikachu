@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { promisify } from "node:util";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl) {

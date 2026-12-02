@@ -51,7 +51,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 
     const permissions = body.permissions as Record<string, unknown>;
     const entries = Object.entries(permissions);
-    if (entries.length < 1 || entries.length > 100 ||
+    if (entries.length > 100 ||
         entries.some(([key, value]) => !/^[a-z][a-z0-9._-]{2,100}$/.test(key) ||
           (value !== null && typeof value !== "boolean"))) {
       return NextResponse.json({ error: "Há permissões ou valores inválidos." }, { status: 400 });

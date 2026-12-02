@@ -37,6 +37,19 @@ jobs:
           NODE
       - name: Verify clean reproducible install
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated local Supabase stack
+        run: supabase start
+      - name: Apply migrations only to the disposable local database
+        run: supabase db reset
+      - name: Run PostgreSQL RLS and permission tests
+        run: supabase test db
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop
       - name: Commit generated lockfile
         run: |
           if git diff --quiet -- package-lock.json; then

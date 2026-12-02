@@ -412,7 +412,7 @@ begin
     raise exception 'Permissões devem ser enviadas como objeto JSON.';
   end if;
   select count(*) into v_count from jsonb_each(p_permissions);
-  if v_count < 1 or v_count > 100 then
+  if v_count > 100 then
     raise exception 'Quantidade de permissões inválida.';
   end if;
 
@@ -624,7 +624,7 @@ begin
     raise exception 'Permissões devem ser enviadas como objeto JSON.';
   end if;
   select count(*) into v_count from jsonb_each(p_permissions);
-  if v_count < 1 or v_count > 100 then
+  if v_count > 100 then
     raise exception 'Quantidade de permissões inválida.';
   end if;
 

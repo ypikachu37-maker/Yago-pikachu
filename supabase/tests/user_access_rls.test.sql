@@ -148,7 +148,7 @@ where id='10000000-0000-4000-8000-000000000006';
 select throws_ok(
   'update public.profiles set role=''owner'',is_active=true,deactivated_at=null where id=''10000000-0000-4000-8000-000000000007''',
   'P0001',
-  'Limite máximo de dois proprietários ativos ou convidados atingido.',
+  'Limite máximo de dois proprietários atingido.',
   'PostgreSQL impede ativar um terceiro proprietário'
 );
 select throws_ok(

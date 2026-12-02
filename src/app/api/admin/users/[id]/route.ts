@@ -101,7 +101,13 @@ export async function PATCH(request: NextRequest, context: Context) {
         const { count, error } = await admin.from("profiles").select("id", { count: "exact", head: true })
           .eq("role", "owner").eq("is_active", true);
         if (error) throw error;
-        if ((count ?? 0) <= 1) return NextResponse.json({ error: "O último proprietário ativo não pode ser bloqueado." }, { status: 409 });
+        if ((count ?? 0) <= 1) {
+          await admin.from("access_audit_logs").insert({
+            actor_id: actor.id, target_user_id: id, action: "access.denied.last_owner_deactivation",
+            details: { active_owner_count: count ?? 0 },
+          });
+          return NextResponse.json({ error: "O último proprietário ativo não pode ser bloqueado." }, { status: 409 });
+        }
       }
       changes.is_active = nextActive;
       changes.deactivated_at = nextActive ? null : new Date().toISOString();

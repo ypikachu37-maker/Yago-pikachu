@@ -62,6 +62,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/entrar?aviso=aguardando_ativacao", origin));
     }
 
+    await admin.from("access_audit_logs").insert({
+      target_user_id: user.id,
+      action: "user.invitation.rejected",
+      details: { status, email: user.email },
+    });
     await supabase.auth.signOut();
     return NextResponse.redirect(new URL("/entrar?erro=convite_invalido", origin));
   } catch (error) {

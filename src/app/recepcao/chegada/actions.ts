@@ -1,10 +1,10 @@
 "use server";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth/guards";
+import { requirePermission } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashArrivalCode } from "@/lib/arrival-code";
 export async function checkInWithCode(form:FormData){
- await requireRole(["reception","owner"]);
+ await requirePermission("reception.checkin.confirm");
  const code=String(form.get("code")??"").trim();
  if(!/^\d{6}$/.test(code)) throw new Error("Digite os seis números do código.");
  const db=createAdminClient(),{data,error}=await db.rpc("check_in_appointment",{p_code_hash:hashArrivalCode(code)});

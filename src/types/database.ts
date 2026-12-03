@@ -131,24 +131,33 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          deactivated_at: string | null
           full_name: string
           id: string
+          is_active: boolean
+          last_seen_at: string | null
           phone: string | null
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
         Insert: {
           created_at?: string
+          deactivated_at?: string | null
           full_name: string
           id: string
+          is_active?: boolean
+          last_seen_at?: string | null
           phone?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
         }
         Update: {
           created_at?: string
+          deactivated_at?: string | null
           full_name?: string
           id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
           phone?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
@@ -308,10 +317,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_app_permission: {
+        Args: { p_permission: string }
+        Returns: boolean
+      }
     }
     Enums: {
-      app_role: "customer" | "barber" | "reception" | "owner"
+      app_role: "customer" | "barber" | "reception" | "owner" | "administrator"
       appointment_status:
         | "pending"
         | "confirmed"
@@ -452,7 +464,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["customer", "barber", "reception", "owner"],
+      app_role: ["customer", "barber", "reception", "owner", "administrator"],
       appointment_status: [
         "pending",
         "confirmed",

@@ -1,0 +1,139 @@
+name: Generate and verify npm lockfile
+
+concurrency:
+  group: user-access-security-validation
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - feature/user-access-owner-onboarding
+    paths:
+      - .github/workflows/generate-npm-lockfile.yml
+      - package.json
+      - src/app/entrar/page.tsx
+      - src/app/admin/configuracoes/actions.ts
+      - src/lib/arrival-code.ts
+      - src/lib/arrival-code-core.mjs
+      - src/lib/arrival-code-core.d.mts
+      - src/lib/auth/**
+      - src/app/auth/callback/route.ts
+      - src/app/api/admin/users/route.ts
+      - src/app/api/auth/bootstrap-owner/route.ts
+      - tests/**
+      - supabase/config.toml
+      - supabase/migrations/**
+      - supabase/tests/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/user-access-owner-onboarding
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate lockfile without changing declared dependencies
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Verify Next.js SWC optional dependencies are locked
+        run: |
+          node <<'NODE'
+          const lock = require('./package-lock.json');
+          const required = [
+            '@next/swc-linux-x64-gnu',
+            '@next/swc-linux-x64-musl'
+          ];
+          const missing = required.filter((name) => !lock.packages[`node_modules/${name}`]);
+          if (missing.length) {
+            console.error('Missing SWC lock entries:', missing.join(', '));
+            process.exit(1);
+          }
+          NODE
+
+      - name: Verify clean reproducible install
+        run: npm ci --no-audit --no-fund
+
+      - name: Run real Node.js tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Check TypeScript types
+        run: npx tsc --noEmit
+
+      - name: Build Next.js application
+        run: npm run build
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Verify local CLI command options
+        run: |
+          supabase start --help
+          supabase db reset --help
+          supabase test db --help
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Apply migrations only to the disposable local database
+        run: supabase db reset
+
+      - name: Run PostgreSQL RLS and permission tests
+        run: supabase test db
+
+      - name: Install PostgreSQL client for concurrency test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+
+      - name: Verify active-owner limit under concurrent transactions
+        run: bash tests/owner-limit-concurrency.sh
+
+      - name: Verify duplicate pending invitations are rejected under concurrent transactions
+        run: bash tests/invitation-unique-concurrency.sh
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop
+          else
+            echo "Supabase CLI was not installed; no local stack was started."
+          fi
+
+      - name: Commit generated lockfile only after every validation passes
+        if: success()
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "ERROR: npm did not generate package-lock.json"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git ls-files --error-unmatch package-lock.json
+          if git diff --cached --quiet -- package-lock.json; then
+            echo "package-lock.json is already tracked and current"
+            exit 0
+          fi
+          git commit -m "Gerar lockfile npm e fixar dependências SWC"
+          git show --format= --name-only HEAD | grep -Fx package-lock.json
+          echo "LOCKFILE_COMMIT_SHA=$(git rev-parse HEAD)"
+          git cat-file -e HEAD:package-lock.json
+          git push origin HEAD:feature/user-access-owner-onboarding

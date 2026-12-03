@@ -185,9 +185,7 @@ insert into public.user_invitations(email,intended_role,invited_by,auth_user_id,
 values ('Invite-Unique@Test.Invalid','barber'::public.app_role,
         '10000000-0000-4000-8000-000000000005',null,'pending');
 select throws_ok(
-  $insert into public.user_invitations(email,intended_role,invited_by,auth_user_id,status)
-    values ('invite-unique@test.invalid','barber'::public.app_role,
-            '10000000-0000-4000-8000-000000000005',null,'pending')$,
+  'insert into public.user_invitations(email,intended_role,invited_by,auth_user_id,status) values (''invite-unique@test.invalid'',''barber''::public.app_role,''10000000-0000-4000-8000-000000000005'',null,''pending'')',
   '23505',
   'duplicate key value violates unique constraint "user_invitations_one_pending_email"',
   'PostgreSQL rejects a duplicate pending invitation regardless of email casing'

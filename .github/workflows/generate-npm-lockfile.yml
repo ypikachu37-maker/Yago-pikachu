@@ -105,6 +105,9 @@ jobs:
       - name: Verify active-owner limit under concurrent transactions
         run: bash tests/owner-limit-concurrency.sh
 
+      - name: Verify duplicate pending invitations are rejected under concurrent transactions
+        run: bash tests/invitation-unique-concurrency.sh
+
       - name: Stop local Supabase stack
         if: always()
         run: |

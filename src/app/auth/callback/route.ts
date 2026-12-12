@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { completeInvitationAcceptance } from "@/lib/auth/complete-invitation-acceptance.mjs";
 
 function safeNextPath(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return "/";
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/";
   return value;
 }
 

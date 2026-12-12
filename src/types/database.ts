@@ -317,6 +317,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_user_invitation: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       has_app_permission: {
         Args: { p_permission: string }
         Returns: boolean
